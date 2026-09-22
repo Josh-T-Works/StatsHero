@@ -1,2 +1,2 @@
 # StatsHero
-A YouTube analytics platorm that parses your YouTube activity and generates engaging insights.
+A YouTube analytics platform that parses YouTube activity data and generates engaging insights.
