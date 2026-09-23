@@ -32,7 +32,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           </p>
           <p>
             To use <b>StatsHero</b>, you must use Google Takeout to export your YouTube activity
-            and upload the file called <i>MyActivity.json</i> using the button below.
+            and upload the file called "<i>MyActivity.json</i>" using the button below.
             <button
               type="button"
               id="takeout-help-button"
@@ -44,7 +44,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           <p class="text-sm text-slate-500">
             Note: <b>StatsHero</b> does not collect your personal data. Your Takeout file
             is only used to display data and gather YouTube video metadata. Personal data is
-            never uploaded to a server or shared with third parties.
+            never uploaded to the website or shared with third parties.
           </p>
         </div>
 
@@ -100,11 +100,15 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           </button>
         </div>
         <ol class="list-decimal space-y-2 pl-5 text-left text-sm leading-relaxed text-slate-700">
-          <li>Go to <a href="https://takeout.google.com/", new-tab = true>Google Takeout</a> and sign in with the Google account you use for YouTube.</li>
-          <li>Deselect all products, then select only YouTube and YouTube Music.</li>
-          <li>Choose a JSON export, create the archive, and wait for Google to email you when it is ready.</li>
-          <li>Download the zip, then upload it (or the <i>MyActivity.json</i> file inside) using the button on this page.</li>
+          <li>Go to <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer" class="font-medium text-violet-600 underline hover:text-violet-500">Google Takeout</a> and sign in with the Google account you use for YouTube.</li>
+          <li>Deselect all products (found in "Step 1: Select data to include"), then scroll down and select "My Activity".</li>
+          <li>Click "All activity data included", then "Deselect All", scroll down and select "YouTube", then click "OK" in that order.</li>
+          <li>Click "Multiple formats", change Activity Records from "HTML" to "JSON", and press "OK".</li>
+          <li>Scroll down, then click "Next Step" and then "Create export" (in "Step 2: Choose file type, frequency & destination").</li>
+          <li>Retrieve the export from your preferred destination (Gmail is pretty quick), and unzip the export.</li>
+          <li>In your new folder, go to Takeout > My Activity > YouTube > MyActivity.json, and upload that file to the website!</li>
         </ol>
+        <p class="text-slate-700">Note: Google may send you email alerts regarding the Takeout, but you may disregard those. Also note that each Takeout can only be accessed up to one week after its completion.</p>
         <div class="mt-6 flex justify-end">
           <button
             type="button"
