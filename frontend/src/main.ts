@@ -20,19 +20,31 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <section class="grid items-center gap-12 md:grid-cols-2">
         <div class="space-y-6 text-left text-base leading-relaxed">
           <p>
-            StatsHero turns your YouTube watch history into clear, engaging insights.
-            Upload a Google Takeout export and see what you actually watch—trends,
-            channels, and habits—without building a spreadsheet by hand.
+            You may be surprised by how much time you spend watching YouTube videos.
+            I sure was, and that's why I built <b>StatsHero</b>! 
+            <br>
+            <br> 
+            <b>StatsHero</b> turns your YouTube activity into clear, engaging insights.
+            These include time periods comparisons, total watch time, most watched channels,
+            and much more data that is tailorable to your own preferences with custom filters. Data is
+            displayed in a variety of charts and graphs for easy viewing and practical analysis.
+            (Here are some example charts and graphs!)
           </p>
           <p>
-            To get your data, open Google Takeout, deselect all products, then select
-            only YouTube and YouTube Music. Choose a JSON export, create the archive,
-            and download the zip when Google emails you that it is ready.
+            To use <b>StatsHero</b>, you must use Google Takeout to export your YouTube activity
+            and upload the file called <i>MyActivity.json</i> using the button below.
+            <button
+              type="button"
+              id="takeout-help-button"
+              class="text-violet-600 underline underline-offset-2 hover:text-violet-500"
+            >
+              How do I get my Google Takeout file?
+            </button>
           </p>
           <p class="text-sm text-slate-500">
-            Disclaimer: StatsHero does not collect personal data. Your Takeout file
-            stays on this device for analysis and is not uploaded to a server or
-            shared with third parties.
+            Note: <b>StatsHero</b> does not collect your personal data. Your Takeout file
+            is only used to display data and gather YouTube video metadata. Personal data is
+            never uploaded to a server or shared with third parties.
           </p>
         </div>
 
@@ -64,6 +76,47 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       </div>
     </main>
   </div>
+
+  <div id="takeout-help-modal" class="fixed inset-0 z-50 hidden">
+    <div id="takeout-help-backdrop" class="absolute inset-0 bg-black/40"></div>
+    <div class="relative flex min-h-full items-center justify-center p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="takeout-help-title"
+        class="relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
+      >
+        <div class="mb-4 flex items-start justify-between gap-4">
+          <h2 id="takeout-help-title" class="text-xl font-semibold text-slate-900">
+            How to get your Google Takeout file
+          </h2>
+          <button
+            type="button"
+            id="takeout-help-close"
+            class="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            aria-label="Close"
+          >
+            &times;
+          </button>
+        </div>
+        <ol class="list-decimal space-y-2 pl-5 text-left text-sm leading-relaxed text-slate-700">
+          <li>Go to <a href="https://takeout.google.com/", new-tab = true>Google Takeout</a> and sign in with the Google account you use for YouTube.</li>
+          <li>Deselect all products, then select only YouTube and YouTube Music.</li>
+          <li>Choose a JSON export, create the archive, and wait for Google to email you when it is ready.</li>
+          <li>Download the zip, then upload it (or the <i>MyActivity.json</i> file inside) using the button on this page.</li>
+        </ol>
+        <div class="mt-6 flex justify-end">
+          <button
+            type="button"
+            id="takeout-help-close-footer"
+            class="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 `
 
 const uploadInput = document.querySelector<HTMLInputElement>('#takeout-upload')!
@@ -72,4 +125,31 @@ const filenameLabel = document.querySelector<HTMLParagraphElement>('#upload-file
 uploadInput.addEventListener('change', () => {
   const file = uploadInput.files?.[0]
   filenameLabel.textContent = file ? file.name : 'No file selected'
+})
+
+const helpButton = document.querySelector<HTMLButtonElement>('#takeout-help-button')!
+const helpModal = document.querySelector<HTMLDivElement>('#takeout-help-modal')!
+const helpBackdrop = document.querySelector<HTMLDivElement>('#takeout-help-backdrop')!
+const helpClose = document.querySelector<HTMLButtonElement>('#takeout-help-close')!
+const helpCloseFooter = document.querySelector<HTMLButtonElement>('#takeout-help-close-footer')!
+
+const openHelpModal = () => {
+  helpModal.classList.remove('hidden')
+  helpClose.focus()
+}
+
+const closeHelpModal = () => {
+  helpModal.classList.add('hidden')
+  helpButton.focus()
+}
+
+helpButton.addEventListener('click', openHelpModal)
+helpBackdrop.addEventListener('click', closeHelpModal)
+helpClose.addEventListener('click', closeHelpModal)
+helpCloseFooter.addEventListener('click', closeHelpModal)
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !helpModal.classList.contains('hidden')) {
+    closeHelpModal()
+  }
 })
