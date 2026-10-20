@@ -107,12 +107,71 @@ function App() {
             <input
               id="takeout-upload"
               type="file"
-              accept=".zip"
+              accept=".json"
               className="sr-only"
               onChange={(event) => setSelectedFilename(event.target.files?.[0]?.name ?? 'No file selected')}
             />
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
+
+          {selectedFilename !== 'No file selected' && (
+            <section aria-label="Results layout preview" className="mt-12">
+              <div className="relative left-1/2 w-screen -translate-x-1/2">
+                {[
+                  'bg-sky-100',
+                  'bg-emerald-100',
+                  'bg-amber-100',
+                  'bg-rose-100',
+                ].map((color, index) => (
+                  <div
+                    key={`top-${index}`}
+                    aria-label={`Results panel ${index + 1}`}
+                    className={`relative min-h-svh ${color}`}
+                  >
+                    <span className="absolute left-6 top-6 text-lg font-medium text-slate-700">
+                      General Data
+                    </span>
+                  </div>
+                ))}
+
+                <div className="grid grid-cols-2">
+                  {[
+                    'bg-violet-100',
+                    'bg-orange-100',
+                    'bg-cyan-100',
+                    'bg-lime-100',
+                  ].map((color, index) => (
+                    <div
+                      key={`middle-${index}`}
+                      aria-label={`Results panel ${index + 5}`}
+                      className={`relative min-h-svh ${color}`}
+                    >
+                      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+                        Panel {index + 5}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {[
+                  'bg-fuchsia-100',
+                  'bg-teal-100',
+                  'bg-yellow-100',
+                  'bg-indigo-100',
+                ].map((color, index) => (
+                  <div
+                    key={`bottom-${index}`}
+                    aria-label={`Results panel ${index + 9}`}
+                    className={`relative min-h-svh ${color}`}
+                  >
+                    <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+                      Panel {index + 9}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </main>
       </div>
 
