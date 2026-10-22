@@ -1,8 +1,246 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell } from 'recharts'
+import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
+import { scaleLog } from '@visx/scale'
+import { ParentSize } from '@visx/responsive'
 import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
+
+{/* Bar Graph Data & Component */}
+const chartData = [
+  { label: 'Jan', x: 4000, y: 2400 },
+  { label: 'Feb', x: 3000, y: 1398 },
+  { label: 'Mar', x: 2000, y: 9800 },
+  { label: 'Apr', x: 2780, y: 3908 },
+  { label: 'May', x: 1890, y: 4800 },
+  { label: 'Jun', x: 2390, y: 3800 },
+];
+
+const BarGraph = () => {
+  return (
+    <div className="relative min-h-svh bg-orange-300 flex flex-col justify-center items-center">
+      <span className="top-1 text-lg font-medium text-slate-700 flex justify-center">
+        Hey GUYS
+      </span>
+      
+      <div className="w-full max-w-4xl h-[500px] mx-auto my-auto bg-white p-6">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={chartData}
+            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <XAxis dataKey="label" tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
+            <Tooltip 
+              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            />
+            <Legend wrapperStyle={{ paddingTop: '20px' }}/>
+            <Bar dataKey="x" name="Watch Time (Mins)" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="y" name="Videos Clicked" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+{/* Pie Chart Data & Component */}
+const pieData = [
+  { name: 'Chrome', value: 400, fill: '#8b5cf6' },
+  { name: 'Safari', value: 300, fill: '#38bdf8' },
+  { name: 'Firefox', value: 100, fill: '#f43f5e' },
+  { name: 'Edge', value: 200, fill: '#fbbf24' },
+];
+
+const renderActiveShape = (props: PieSectorDataItem) => {
+  const RADIAN = Math.PI / 180;
+  const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
+  
+  const sin = Math.sin(-RADIAN * (midAngle ?? 0));
+  const cos = Math.cos(-RADIAN * (midAngle ?? 0));
+  const sx = (cx ?? 0) + ((outerRadius ?? 0) + 10) * cos;
+  const sy = (cy ?? 0) + ((outerRadius ?? 0) + 10) * sin;
+  const mx = (cx ?? 0) + ((outerRadius ?? 0) + 30) * cos;
+  const my = (cy ?? 0) + ((outerRadius ?? 0) + 30) * sin;
+  const ex = mx + (cos >= 0 ? 1 : -1) * 22;
+  const ey = my;
+  const textAnchor = cos >= 0 ? 'start' : 'end';
+
+  return (
+    <g>
+      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-lg">
+        {(payload as any).name}
+      </text>
+      <Sector
+        cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius}
+        startAngle={startAngle} endAngle={endAngle} fill={fill}
+      />
+      <Sector
+        cx={cx} cy={cy} startAngle={startAngle} endAngle={endAngle}
+        innerRadius={(outerRadius as number) + 6} outerRadius={(outerRadius as number) + 10} fill={fill}
+      />
+      <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
+      <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
+      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} textAnchor={textAnchor} fill="#333" className="font-medium">
+        {`${value} views`}
+      </text>
+      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-sm">
+        {`(Rate ${((percent ?? 0) * 100).toFixed(2)}%)`}
+      </text>
+    </g>
+  );
+};
+
+const PieGraph = () => {
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const onPieEnter = (_: any, index: number) => {
+    setActiveIndex(index);
+  };
+  return (
+    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
+      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+        Device Breakdown (Preview)
+      </span>
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            activeIndex={activeIndex}
+            activeShape={renderActiveShape}
+            data={pieData}
+            cx="50%"
+            cy="50%"
+            innerRadius="30%"
+            outerRadius="60%"
+            dataKey="value"
+            onMouseEnter={onPieEnter}
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+{/* Leaderboard Data & Component */}
+const rawLeaderboardData = [
+  { channel: 'Kurzgesagt', minutes: 420 },
+  { channel: 'MrBeast', minutes: 1150 },
+  { channel: 'Fireship', minutes: 640 },
+  { channel: 'Marques Brownlee', minutes: 1420 },
+  { channel: 'Veritasium', minutes: 890 },
+];
+
+const sortedData = [...rawLeaderboardData].sort((a, b) => b.minutes - a.minutes);
+
+const LeaderboardChart = () => {
+  return (
+    <div className="relative min-h-svh bg-cyan-100 flex flex-col items-center justify-center p-8">
+      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+        Top Channels (Preview)
+      </span>
+      <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            layout="vertical"
+            data={sortedData}
+            margin={{ top: 10, right: 30, left: 40, bottom: 0 }}
+          >
+            <XAxis type="number" hide />
+            <YAxis 
+              type="category" 
+              dataKey="channel" 
+              axisLine={true} 
+              tickLine={false} 
+              tick={{ fill: '#475569', fontSize: 14, fontWeight: 500 }} 
+            />
+            <Tooltip 
+              cursor={{ fill: '#f1f5f9' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            />
+            <Bar dataKey="minutes" radius={[0, 4, 4, 0]} barSize={32}>
+              {sortedData.map((entry, index) => (
+                <Cell
+                  key={`cell-${index}`} 
+                  fill={index === 0 ? '#8b5cf6' : '#93c5fd'} 
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+{/* Word Cloud Data & Component */}
+const wordCloudData = [
+  { text: 'Elden Ring', value: 120 },
+  { text: 'React', value: 95 },
+  { text: 'Tailwind', value: 80 },
+  { text: 'Podcast', value: 65 },
+  { text: 'Gaming', value: 55 },
+  { text: 'Tutorial', value: 45 },
+  { text: 'Tech', value: 40 },
+  { text: 'Vite', value: 30 },
+  { text: 'Python', value: 25 },
+];
+
+const CLOUD_COLORS = ['#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1'];
+
+const WordCloudChart = () => {
+  const fontScale = useMemo(() => {
+    const values = wordCloudData.map((w) => w.value);
+    return scaleLog({
+      domain: [Math.min(...values), Math.max(...values)],
+      range: [18, 72], // Min and max font sizes
+    });
+  }, []);
+
+  return (
+    <div className="relative min-h-svh bg-violet-50 flex flex-col items-center justify-center p-8">
+      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+        Top Topics (Preview)
+      </span>
+      <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm flex items-center justify-center">
+        {/* ParentSize dynamically passes width & height down to VisxWordCloud */}
+        <ParentSize>
+          {({ width, height }) => (
+            <VisxWordCloud
+              words={wordCloudData}
+              width={width}
+              height={height}
+              fontSize={(w) => fontScale(w.value)}
+              font="Inter, sans-serif"
+              padding={4}
+              spiral="archimedean"
+              rotate={0} // Keeps words horizontal
+              random={() => 0.5} // Prevents shifting on re-renders
+            >
+              {(cloudWords) =>
+                cloudWords.map((w, i) => (
+                  <text
+                    key={`${w.text}-${i}`}
+                    fill={CLOUD_COLORS[i % CLOUD_COLORS.length]}
+                    textAnchor="middle"
+                    transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
+                    fontSize={w.size}
+                    fontFamily={w.font}
+                    className="font-semibold"
+                  >
+                    {w.text}
+                  </text>
+                ))
+              }
+            </VisxWordCloud>
+          )}
+        </ParentSize>
+      </div>
+    </div>
+  );
+};
+
 
 function App() {
   const [selectedFilename, setSelectedFilename] = useState('No file selected')
@@ -107,12 +345,37 @@ function App() {
             <input
               id="takeout-upload"
               type="file"
-              accept=".zip"
+              accept=".json"
               className="sr-only"
               onChange={(event) => setSelectedFilename(event.target.files?.[0]?.name ?? 'No file selected')}
             />
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
+
+
+          {/* RESULTS PAGE */}
+          {selectedFilename == 'No file selected' && (
+            <section aria-label="Results layout preview" className="mt-12">  
+            <div className="relative left-1/2 w-screen -translate-x-1/2">
+              {/* BAR GRAPHS */}
+                <BarGraph />
+                <BarGraph />
+              {/* PIE CHARTS */}
+                <div className="grid grid-cols-2">
+                  <PieGraph />
+                  <PieGraph />
+                  <PieGraph />
+                  <PieGraph />
+                </div>
+              {/* LEADERBOARD CHARTS */} 
+                <LeaderboardChart />
+                <LeaderboardChart />
+              {/* WORD CLOUD CHARTS */}
+                <WordCloudChart />
+                <WordCloudChart />
+              </div>
+            </section>
+          )}
         </main>
       </div>
 
@@ -140,6 +403,7 @@ function App() {
               </button>
             </div>
             <ol className="list-decimal space-y-3 pl-5 text-left text-lg leading-relaxed text-slate-700">
+              {/* Main Step 1 */}
               <li>
                 Go to{" "}
                 <a
@@ -152,7 +416,7 @@ function App() {
                 </a>{" "}
                 and sign in with the Google account you use for YouTube.
               </li>
-
+              
               {/* Main Step 2 */}
               <li>
                 In <b>Step 1: Select data to include</b>, complete the following:
@@ -169,7 +433,7 @@ function App() {
                   </li>
                 </ul>
               </li>
-
+              
               {/* Main Step 3 */}
               <li>
                 In <b>Step 2: Choose file type, frequency & destination</b>, complete the following:
@@ -186,6 +450,7 @@ function App() {
                 </ul>
               </li>
 
+              {/* Main Steps 4 & 5 */}
               <li>
                 Once it's finished, retrieve the export from your preferred destination and unzip it.
               </li>
