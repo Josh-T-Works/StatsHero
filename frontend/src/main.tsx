@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell } from 'recharts'
 import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
 
-{/* Bar Graph Mock Data */}
+{/* Bar Graph Data & Component */}
 const chartData = [
   { label: 'Jan', x: 4000, y: 2400 },
   { label: 'Feb', x: 3000, y: 1398 },
@@ -15,7 +15,36 @@ const chartData = [
   { label: 'Jun', x: 2390, y: 3800 },
 ];
 
-{/* Pie Chart Data */}
+const BarGraph = () => {
+  return (
+    <div className="relative min-h-svh bg-orange-300 flex flex-col justify-center items-center">
+      <span className="top-1 text-lg font-medium text-slate-700 flex justify-center">
+        Hey GUYS
+      </span>
+      
+      <div className="w-full max-w-4xl h-[500px] mx-auto my-auto bg-white p-6">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={chartData}
+            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <XAxis dataKey="label" tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
+            <Tooltip 
+              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            />
+            <Legend wrapperStyle={{ paddingTop: '20px' }}/>
+            <Bar dataKey="x" name="Watch Time (Mins)" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="y" name="Videos Clicked" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+{/* Pie Chart Data & Component */}
 const pieData = [
   { name: 'Chrome', value: 400, fill: '#8b5cf6' },
   { name: 'Safari', value: 300, fill: '#38bdf8' },
@@ -64,16 +93,100 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   );
 };
 
+const PieGraph = () => {
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const onPieEnter = (_: any, index: number) => {
+    setActiveIndex(index);
+  };
+  return (
+    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
+      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+        Device Breakdown (Preview)
+      </span>
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            activeIndex={activeIndex}
+            activeShape={renderActiveShape}
+            data={pieData}
+            cx="50%"
+            cy="50%"
+            innerRadius="30%"
+            outerRadius="60%"
+            dataKey="value"
+            onMouseEnter={onPieEnter}
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+
+{/* Leaderboard Data & Component */}
+const rawLeaderboardData = [
+  { channel: 'Kurzgesagt', minutes: 420 },
+  { channel: 'MrBeast', minutes: 1150 },
+  { channel: 'Fireship', minutes: 640 },
+  { channel: 'Marques Brownlee', minutes: 1420 },
+  { channel: 'Veritasium', minutes: 890 },
+];
+
+const sortedData = [...rawLeaderboardData].sort((a, b) => b.minutes - a.minutes);
+
+const LeaderboardChart = () => {
+  return (
+    <div className="relative min-h-svh bg-cyan-100 flex flex-col items-center justify-center p-8">
+      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+        Top Channels (Preview)
+      </span>
+      <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            layout="vertical" // <-- This makes it sideways!
+            data={sortedData}
+            margin={{ top: 10, right: 30, left: 40, bottom: 0 }}
+          >
+            {/* XAxis becomes the number scale (hidden for a cleaner leaderboard look) */}
+            <XAxis type="number" hide />
+            
+            {/* YAxis becomes the category labels */}
+            <YAxis 
+              type="category" 
+              dataKey="channel" 
+              axisLine={true} 
+              tickLine={false} 
+              tick={{ fill: '#475569', fontSize: 14, fontWeight: 500 }} 
+            />
+            
+            <Tooltip 
+              cursor={{ fill: '#f1f5f9' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            />
+            
+            {/* The bars stretch horizontally now */}
+            <Bar dataKey="minutes" radius={[0, 4, 4, 0]} barSize={32}>
+              {sortedData.map((entry, index) => (
+                <Cell
+                  key={`cell-${index}`} 
+                  // Highlight the #1 spot with violet, make the rest a soft blue
+                  fill={index === 0 ? '#8b5cf6' : '#93c5fd'} 
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+
 function App() {
   const [selectedFilename, setSelectedFilename] = useState('No file selected')
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const helpButtonRef = useRef<HTMLButtonElement>(null)
   const helpCloseRef = useRef<HTMLButtonElement>(null)
-  const [activeIndex, setActiveIndex] = useState<number>(0);
-
-  const onPieEnter = (_: any, index: number) => {
-    setActiveIndex(index);
-  };
 
   useEffect(() => {
     if (isHelpOpen) {
@@ -182,150 +295,32 @@ function App() {
 
           {/* RESULTS PAGE */}
           {selectedFilename == 'No file selected' && (
-            <section aria-label="Results layout preview" className="mt-12">
-              
-              <div className="relative left-1/2 w-screen -translate-x-1/2">
+            <section aria-label="Results layout preview" className="mt-12">  
+            <div className="relative left-1/2 w-screen -translate-x-1/2">
               {/* BAR GRAPHS */}
-                <div className="relative min-h-svh bg-orange-300 flex flex-col justify-center items-center">
-                  <span className="top-1 text-lg font-medium text-slate-700 flex justify-center">
-                    Hey GUYS
-                  </span>
-                  
-                  <div className="w-full max-w-4xl h-[500px] mx-auto my-auto bg-white p-6">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={chartData}
-                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                        <XAxis dataKey="label" tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
-                        <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
-                        <Tooltip 
-                          contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                        />
-                        <Legend wrapperStyle={{ paddingTop: '20px' }}/>
-                        <Bar dataKey="x" name="Watch Time (Mins)" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="y" name="Videos Clicked" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-
-                {/* PIE CHARTS */}
+                <BarGraph />
+                <BarGraph />
+              {/* PIE CHARTS */}
                 <div className="grid grid-cols-2">
-                  <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
-                    <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-                      Device Breakdown (Preview)
-                    </span>
-                    {/* <div className="w-full max-w-lg h-[500px] mt-12 bg-white p-6 rounded-xl shadow-sm"> */}
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            activeIndex={activeIndex}
-                            activeShape={renderActiveShape}
-                            data={pieData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius="30%"
-                            outerRadius="60%"
-                            dataKey="value"
-                            onMouseEnter={onPieEnter}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    {/* </div> */}
-                  </div>
-                  <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
-                    <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-                      Pie Chart
-                    </span>
-                    {/* <div className="w-full max-w-lg h-[500px] mt-12 bg-white p-6 rounded-xl shadow-sm"> */}
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            activeIndex={activeIndex}
-                            activeShape={renderActiveShape}
-                            data={pieData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius="30%"
-                            outerRadius="60%"
-                            dataKey="value"
-                            onMouseEnter={onPieEnter}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    {/* </div> */}
-                  </div>
-                  <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
-                    <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-                      Pie Chart
-                    </span>
-                    {/* <div className="w-full max-w-lg h-[500px] mt-12 bg-white p-6 rounded-xl shadow-sm"> */}
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            activeIndex={activeIndex}
-                            activeShape={renderActiveShape}
-                            data={pieData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius="30%"
-                            outerRadius="60%"
-                            dataKey="value"
-                            onMouseEnter={onPieEnter}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    {/* </div> */}
-                  </div>
-                  <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
-                    <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-                      Pie Chart
-                    </span>
-                    {/* <div className="w-full max-w-lg h-[500px] mt-12 bg-white p-6 rounded-xl shadow-sm"> */}
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            activeIndex={activeIndex}
-                            activeShape={renderActiveShape}
-                            data={pieData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius="30%"
-                            outerRadius="60%"
-                            dataKey="value"
-                            onMouseEnter={onPieEnter}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    {/* </div> */}
-                  </div>
+                  <PieGraph />
+                  <PieGraph />
+                  <PieGraph />
+                  <PieGraph />
                 </div>
+              {/* LEADERBOARD CHARTS */} 
+                <LeaderboardChart />
+                <LeaderboardChart />
+              {/* WORD CLOUD CHARTS */}
 
-                {[
-                  'bg-fuchsia-100',
-                  'bg-teal-100',
-                  'bg-yellow-100',
-                  'bg-indigo-100',
-                ].map((color, index) => (
-                  <div
-                    key={`bottom-${index}`}
-                    aria-label={`Results panel ${index + 9}`}
-                    className={`relative min-h-svh ${color}`}
-                  >
-                    <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-                      Panel {index + 9}
-                    </span>
-                    
-                  </div>
-                ))}
               </div>
             </section>
           )}
         </main>
       </div>
+
+
+
+
 
       <div className={`fixed inset-0 z-50 ${isHelpOpen ? '' : 'hidden'}`}>
         <div className="absolute inset-0 bg-black/40" onClick={closeHelpModal}></div>
