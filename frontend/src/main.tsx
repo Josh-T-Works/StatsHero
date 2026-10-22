@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell } from 'recharts'
+import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
+import { scaleLog } from '@visx/scale'
+import { ParentSize } from '@visx/responsive'
 import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
@@ -56,7 +59,6 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   const RADIAN = Math.PI / 180;
   const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
   
-  // Provide fallbacks (?? 0) to keep TypeScript perfectly happy
   const sin = Math.sin(-RADIAN * (midAngle ?? 0));
   const cos = Math.cos(-RADIAN * (midAngle ?? 0));
   const sx = (cx ?? 0) + ((outerRadius ?? 0) + 10) * cos;
@@ -70,7 +72,6 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   return (
     <g>
       <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-lg">
-        {/* Cast payload to any to safely read the 'name' property without TS errors */}
         {(payload as any).name}
       </text>
       <Sector
@@ -122,7 +123,6 @@ const PieGraph = () => {
   );
 };
 
-
 {/* Leaderboard Data & Component */}
 const rawLeaderboardData = [
   { channel: 'Kurzgesagt', minutes: 420 },
@@ -143,14 +143,11 @@ const LeaderboardChart = () => {
       <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            layout="vertical" // <-- This makes it sideways!
+            layout="vertical"
             data={sortedData}
             margin={{ top: 10, right: 30, left: 40, bottom: 0 }}
           >
-            {/* XAxis becomes the number scale (hidden for a cleaner leaderboard look) */}
             <XAxis type="number" hide />
-            
-            {/* YAxis becomes the category labels */}
             <YAxis 
               type="category" 
               dataKey="channel" 
@@ -158,24 +155,87 @@ const LeaderboardChart = () => {
               tickLine={false} 
               tick={{ fill: '#475569', fontSize: 14, fontWeight: 500 }} 
             />
-            
             <Tooltip 
               cursor={{ fill: '#f1f5f9' }}
               contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
             />
-            
-            {/* The bars stretch horizontally now */}
             <Bar dataKey="minutes" radius={[0, 4, 4, 0]} barSize={32}>
               {sortedData.map((entry, index) => (
                 <Cell
                   key={`cell-${index}`} 
-                  // Highlight the #1 spot with violet, make the rest a soft blue
                   fill={index === 0 ? '#8b5cf6' : '#93c5fd'} 
                 />
               ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+{/* Word Cloud Data & Component */}
+const wordCloudData = [
+  { text: 'Elden Ring', value: 120 },
+  { text: 'React', value: 95 },
+  { text: 'Tailwind', value: 80 },
+  { text: 'Podcast', value: 65 },
+  { text: 'Gaming', value: 55 },
+  { text: 'Tutorial', value: 45 },
+  { text: 'Tech', value: 40 },
+  { text: 'Vite', value: 30 },
+  { text: 'Python', value: 25 },
+];
+
+const CLOUD_COLORS = ['#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1'];
+
+const WordCloudChart = () => {
+  const fontScale = useMemo(() => {
+    const values = wordCloudData.map((w) => w.value);
+    return scaleLog({
+      domain: [Math.min(...values), Math.max(...values)],
+      range: [18, 72], // Min and max font sizes
+    });
+  }, []);
+
+  return (
+    <div className="relative min-h-svh bg-violet-50 flex flex-col items-center justify-center p-8">
+      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
+        Top Topics (Preview)
+      </span>
+      <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm flex items-center justify-center">
+        {/* ParentSize dynamically passes width & height down to VisxWordCloud */}
+        <ParentSize>
+          {({ width, height }) => (
+            <VisxWordCloud
+              words={wordCloudData}
+              width={width}
+              height={height}
+              fontSize={(w) => fontScale(w.value)}
+              font="Inter, sans-serif"
+              padding={4}
+              spiral="archimedean"
+              rotate={0} // Keeps words horizontal
+              random={() => 0.5} // Prevents shifting on re-renders
+            >
+              {(cloudWords) =>
+                cloudWords.map((w, i) => (
+                  <text
+                    key={`${w.text}-${i}`}
+                    fill={CLOUD_COLORS[i % CLOUD_COLORS.length]}
+                    textAnchor="middle"
+                    transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
+                    fontSize={w.size}
+                    fontFamily={w.font}
+                    className="font-semibold"
+                  >
+                    {w.text}
+                  </text>
+                ))
+              }
+            </VisxWordCloud>
+          )}
+        </ParentSize>
       </div>
     </div>
   );
@@ -311,16 +371,13 @@ function App() {
                 <LeaderboardChart />
                 <LeaderboardChart />
               {/* WORD CLOUD CHARTS */}
-
+                <WordCloudChart />
+                <WordCloudChart />
               </div>
             </section>
           )}
         </main>
       </div>
-
-
-
-
 
       <div className={`fixed inset-0 z-50 ${isHelpOpen ? '' : 'hidden'}`}>
         <div className="absolute inset-0 bg-black/40" onClick={closeHelpModal}></div>
@@ -346,6 +403,7 @@ function App() {
               </button>
             </div>
             <ol className="list-decimal space-y-3 pl-5 text-left text-lg leading-relaxed text-slate-700">
+              {/* Main Step 1 */}
               <li>
                 Go to{" "}
                 <a
@@ -358,7 +416,7 @@ function App() {
                 </a>{" "}
                 and sign in with the Google account you use for YouTube.
               </li>
-
+              
               {/* Main Step 2 */}
               <li>
                 In <b>Step 1: Select data to include</b>, complete the following:
@@ -375,7 +433,7 @@ function App() {
                   </li>
                 </ul>
               </li>
-
+              
               {/* Main Step 3 */}
               <li>
                 In <b>Step 2: Choose file type, frequency & destination</b>, complete the following:
@@ -392,6 +450,7 @@ function App() {
                 </ul>
               </li>
 
+              {/* Main Steps 4 & 5 */}
               <li>
                 Once it's finished, retrieve the export from your preferred destination and unzip it.
               </li>
