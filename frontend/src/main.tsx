@@ -20,6 +20,77 @@ const chartData = [
   { label: 'Jun', x: 2390, y: 3800 },
 ];
 
+const IntroStickers = () => {
+  // State for the interactive percentage text box
+  const [watchPercentage, setWatchPercentage] = useState<number | string>(100);
+
+  return (
+    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6">
+      <h2 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight">
+        Your results are ready!
+      </h2>
+      <h2 className="text-2xl">
+        At any time, press "Customize Filters" to change the data displayed. (Highly Recommended)
+      </h2>
+      
+      {/* Top Row: Total Videos and Total Channels */}
+      <div className="flex flex-wrap justify-center gap-6 w-full max-w-4xl">
+        {/* Total Videos Sticker */}
+        <div className="flex-1 min-w-[280px] bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-3xl p-8 shadow-sm flex flex-col items-center transform transition-all hover:-translate-y-1 hover:shadow-md">
+          <span className="text-blue-600 font-semibold uppercase tracking-wider text-sm mb-3">
+            Total Videos
+          </span>
+          <span className="text-6xl md:text-7xl font-extrabold text-blue-900">
+            12,345
+          </span>
+        </div>
+        
+        {/* Total Channels Sticker */}
+        <div className="flex-1 min-w-[280px] bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-3xl p-8 shadow-sm flex flex-col items-center transform transition-all hover:-translate-y-1 hover:shadow-md">
+          <span className="text-purple-600 font-semibold uppercase tracking-wider text-sm mb-3">
+            Total Channels
+          </span>
+          <span className="text-6xl md:text-7xl font-extrabold text-purple-900">
+            456
+          </span>
+        </div>
+      </div>
+
+      {/* Bottom Row: Total Hours and Watch Average */}
+      <div className="w-full max-w-4xl bg-gradient-to-br from-rose-50 to-rose-100 border border-rose-200 rounded-3xl p-10 shadow-sm flex flex-col items-center text-center transform transition-all hover:shadow-md">
+        <span className="text-rose-600 font-semibold uppercase tracking-wider text-sm mb-3">
+          Total Hours
+        </span>
+        <span className="text-7xl md:text-8xl font-extrabold text-rose-900 mb-10">
+          30,456
+        </span>
+        
+        {/* Interactive Average Bar */}
+        <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-inner w-full flex flex-col sm:flex-row items-center justify-center gap-4 text-xl font-medium text-slate-700">
+          <span>On average, I watch</span>
+          
+          {/* Interactive Text Box */}
+          <div className="relative flex items-center">
+            <input 
+              type="number" 
+              value={watchPercentage}
+              onChange={(e) => setWatchPercentage(e.target.value)}
+              className="w-24 h-14 px-2 text-center text-3xl font-bold text-rose-600 bg-white border-2 border-rose-300 rounded-xl shadow-sm focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/20 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              min="0"
+              max="100"
+            />
+            <span className="absolute right-3 text-2xl font-bold text-rose-400 pointer-events-none">
+              %
+            </span>
+          </div>
+          
+          <span>of the videos I click on.</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const BarGraph = ({ title = "" }: { title?: string }) => {
   return (
     <div className="relative min-h-svh bg-white flex flex-col justify-center items-center">
@@ -375,7 +446,7 @@ function App() {
           <div className="mt-16 flex flex-col items-center gap-3">
             <label
               htmlFor="takeout-upload"
-              className="cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white shadow hover:bg-blue-400 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600"
+              className="cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-400"
             >
               Upload Takeout file
             </label>
@@ -391,18 +462,19 @@ function App() {
 
 
           {/* RESULTS PAGE */}
-          {selectedFilename == 'No file selected' && (
+          {selectedFilename == 'MyActivity.json' && (
             <section aria-label="Results layout preview" className="mt-12">  
+            <button
+              ref={settingsButtonRef}
+              type="button"
+              className="fixed top-6 right-6 z-40 cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-400"
+              onClick={() => setIsSettingsOpen(true)}
+            >
+              Customize Filters
+            </button>
             <div className="relative left-1/2 w-screen -translate-x-1/2">
               {/* BAR GRAPHS */}
-              <button
-                  ref={settingsButtonRef}
-                  type="button"
-                  className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400"
-                  onClick={() => setIsSettingsOpen(true)}
-                >
-                  Customize Filters (Recommended)
-                </button>
+              <IntroStickers />
                 <BarGraph title="Number of Videos" />
                 <BarGraph title="Most Watched Channels" />
               {/* PIE CHARTS */}
