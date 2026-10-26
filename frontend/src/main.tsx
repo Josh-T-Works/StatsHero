@@ -4,6 +4,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
 import { scaleLog } from '@visx/scale'
 import { ParentSize } from '@visx/responsive'
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/style.css";
 import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
@@ -18,11 +20,11 @@ const chartData = [
   { label: 'Jun', x: 2390, y: 3800 },
 ];
 
-const BarGraph = () => {
+const BarGraph = ({ title = "" }: { title?: string }) => {
   return (
-    <div className="relative min-h-svh bg-orange-300 flex flex-col justify-center items-center">
-      <span className="top-1 text-lg font-medium text-slate-700 flex justify-center">
-        Hey GUYS
+    <div className="relative min-h-svh bg-white flex flex-col justify-center items-center">
+      <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
+        {title}
       </span>
       
       <div className="w-full max-w-4xl h-[500px] mx-auto my-auto bg-white p-6">
@@ -94,15 +96,15 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   );
 };
 
-const PieGraph = () => {
+const PieGraph = ({ title = "Device Breakdown (Preview)" }: { title?: string }) => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const onPieEnter = (_: any, index: number) => {
     setActiveIndex(index);
   };
   return (
     <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
-      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-        Device Breakdown (Preview)
+      <span className="absolute top-1 text-2xl font-medium text-slate-700 flex justify-center">
+        {title}
       </span>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
@@ -134,11 +136,11 @@ const rawLeaderboardData = [
 
 const sortedData = [...rawLeaderboardData].sort((a, b) => b.minutes - a.minutes);
 
-const LeaderboardChart = () => {
+const LeaderboardChart = ({ title = "Top Channels (Preview)" }: { title?: string }) => {
   return (
-    <div className="relative min-h-svh bg-cyan-100 flex flex-col items-center justify-center p-8">
-      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-        Top Channels (Preview)
+    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8">
+      <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
+        {title}
       </span>
       <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm">
         <ResponsiveContainer width="100%" height="100%">
@@ -189,7 +191,7 @@ const wordCloudData = [
 
 const CLOUD_COLORS = ['#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1'];
 
-const WordCloudChart = () => {
+const WordCloudChart = ({ title = "Top Topics (Preview)" }: { title?: string }) => {
   const fontScale = useMemo(() => {
     const values = wordCloudData.map((w) => w.value);
     return scaleLog({
@@ -199,9 +201,9 @@ const WordCloudChart = () => {
   }, []);
 
   return (
-    <div className="relative min-h-svh bg-violet-50 flex flex-col items-center justify-center p-8">
-      <span className="absolute left-6 top-6 text-sm font-medium text-slate-700">
-        Top Topics (Preview)
+    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8">
+      <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
+        {title}
       </span>
       <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm flex items-center justify-center">
         {/* ParentSize dynamically passes width & height down to VisxWordCloud */}
@@ -241,13 +243,20 @@ const WordCloudChart = () => {
   );
 };
 
+////////////////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////////////////
 
 function App() {
   const [selectedFilename, setSelectedFilename] = useState('No file selected')
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const helpButtonRef = useRef<HTMLButtonElement>(null)
   const helpCloseRef = useRef<HTMLButtonElement>(null)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null)
+  const settingsCloseRef = useRef<HTMLButtonElement>(null)
 
+  // Help Use Effects
   useEffect(() => {
     if (isHelpOpen) {
       helpCloseRef.current?.focus()
@@ -275,6 +284,34 @@ function App() {
     helpButtonRef.current?.focus()
   }
 
+  // Settings Use Effects
+  useEffect(() => {
+    if (isSettingsOpen) {
+      settingsCloseRef.current?.focus()
+    }
+  }, [isSettingsOpen])
+
+  useEffect(() => {
+    if (!isSettingsOpen) {
+      return
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsSettingsOpen(false)
+        settingsButtonRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isSettingsOpen])
+
+  const closeSettingsModal = () => {
+    setIsSettingsOpen(false)
+    settingsButtonRef.current?.focus()
+  }
+
   return (
     <>
       <div className="min-h-svh bg-slate-50 text-slate-700">
@@ -289,7 +326,7 @@ function App() {
         </header>
 
         <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
-          <h1 className="mb-10 text-center text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+          <h1 className="mb-10 text-center text-6xl font-semibold tracking-tight text-slate-900">
             Welcome to StatsHero!
           </h1>
 
@@ -312,7 +349,7 @@ function App() {
                 <button
                   ref={helpButtonRef}
                   type="button"
-                  className="text-violet-600 underline underline-offset-2 hover:text-violet-500"
+                  className="cursor-pointer text-blue-500 underline underline-offset-2 hover:text-blue-400"
                   onClick={() => setIsHelpOpen(true)}
                 >
                   How do I get my Google Takeout file?
@@ -338,7 +375,7 @@ function App() {
           <div className="mt-16 flex flex-col items-center gap-3">
             <label
               htmlFor="takeout-upload"
-              className="cursor-pointer rounded-lg bg-violet-600 px-6 py-3 text-sm font-medium text-white shadow hover:bg-violet-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-violet-600"
+              className="cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white shadow hover:bg-blue-400 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600"
             >
               Upload Takeout file
             </label>
@@ -358,27 +395,36 @@ function App() {
             <section aria-label="Results layout preview" className="mt-12">  
             <div className="relative left-1/2 w-screen -translate-x-1/2">
               {/* BAR GRAPHS */}
-                <BarGraph />
-                <BarGraph />
+              <button
+                  ref={settingsButtonRef}
+                  type="button"
+                  className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400"
+                  onClick={() => setIsSettingsOpen(true)}
+                >
+                  Customize Filters (Recommended)
+                </button>
+                <BarGraph title="Number of Videos" />
+                <BarGraph title="Most Watched Channels" />
               {/* PIE CHARTS */}
                 <div className="grid grid-cols-2">
-                  <PieGraph />
-                  <PieGraph />
-                  <PieGraph />
-                  <PieGraph />
+                  <PieGraph title="Time When Videos are Watched" />
+                  <PieGraph title="Length of Videos" />
+                  <PieGraph title="Video Publish Date Relative to Your Watch Date" />
+                  <PieGraph title="Videos by YouTube Category" />
                 </div>
               {/* LEADERBOARD CHARTS */} 
-                <LeaderboardChart />
-                <LeaderboardChart />
+                <LeaderboardChart title="Most Watched Videos" />
+                <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" />
               {/* WORD CLOUD CHARTS */}
-                <WordCloudChart />
-                <WordCloudChart />
+                <WordCloudChart title="Your Video Titles" />
+                <WordCloudChart title="Your Video Topics" />
               </div>
             </section>
           )}
         </main>
       </div>
 
+      // Help Pop-Up
       <div className={`fixed inset-0 z-50 ${isHelpOpen ? '' : 'hidden'}`}>
         <div className="absolute inset-0 bg-black/40" onClick={closeHelpModal}></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
@@ -410,7 +456,7 @@ function App() {
                   href="https://takeout.google.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-violet-600 underline hover:text-violet-500"
+                  className="cursor-pointer font-medium text-blue-500 underline hover:text-blue-400"
                 >
                   Google Takeout
                 </a>{" "}
@@ -466,11 +512,68 @@ function App() {
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
-                className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+                className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400"
                 onClick={closeHelpModal}
               >
                 Close
               </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className={`fixed inset-0 z-50 ${isSettingsOpen ? '' : 'hidden'}`}>
+        <div className="absolute inset-0 bg-black/40" onClick={closeSettingsModal}></div>
+        <div className="relative flex min-h-full items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="takeout-help-title"
+            className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl"
+          >
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <h2 className="text-4xl">Custom Filters</h2>
+              <button
+                ref={settingsCloseRef}
+                type="button"
+                className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                aria-label="Close"
+                onClick={closeSettingsModal}
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <div className="mt-4 min-h-[450px]">
+                <label className="mb-1 block text-lg font-medium text-slate-700">
+                  Custom Data Range
+                </label>
+                <label className="mb-1 block text-md  text-slate-700">
+                  Select two dates of your choice to only visualize data from that range.
+                </label>
+                <DayPicker
+                  mode="range"
+                  captionLayout="dropdown"
+                />
+              </div>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" defaultChecked className="w-4 h-4 cursor-pointer" />
+                <span>Exclude Repeat Videos Within One Week (Recommended)</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="w-4 h-4 cursor-pointer" />
+                <span>Exclude Videos Labeled as Music</span>
+              </label>
+              <div className="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
+                  onClick={closeSettingsModal}
+                >
+                  Save Changes
+                </button>
+              </div>
             </div>
           </div>
         </div>
