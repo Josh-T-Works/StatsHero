@@ -4,7 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
 import { scaleLog } from '@visx/scale'
 import { ParentSize } from '@visx/responsive'
-import { DayPicker } from "react-day-picker";
+import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
 import './style.css'
 import heroImg from './assets/hero.png'
@@ -167,6 +167,52 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   );
 };
 
+const quickFilters = [
+  { label: 'All Data (Default)' },
+  { label: 'Last Week', amount: 1, unit: 'week' },
+  { label: 'Last 2 Weeks', amount: 2, unit: 'week' },
+  { label: 'Last Month', amount: 1, unit: 'month' },
+  { label: 'Last 3 Months', amount: 3, unit: 'month' },
+  { label: 'Last 6 Months', amount: 6, unit: 'month' },
+  { label: 'Last Year', amount: 1, unit: 'year' },
+  { label: 'Last 2 Years', amount: 2, unit: 'year' },
+  { label: 'Last 3 Years', amount: 3, unit: 'year' },
+] as const;
+
+type QuickFilter = (typeof quickFilters)[number];
+const rangeDateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
+  if (!('amount' in filter)) {
+    return undefined;
+  }
+
+  const to = new Date();
+  to.setHours(0, 0, 0, 0);
+  const from = new Date(to);
+
+  if (filter.unit === 'week') {
+    const days = filter.amount * (filter.unit === 'week' ? 7 : 1);
+    from.setDate(from.getDate() - days);
+  } else {
+    const dayOfMonth = from.getDate();
+    from.setDate(1);
+    if (filter.unit === 'month') {
+      from.setMonth(from.getMonth() - filter.amount);
+    } else {
+      from.setFullYear(from.getFullYear() - filter.amount);
+    }
+    const lastDayOfMonth = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
+    from.setDate(Math.min(dayOfMonth, lastDayOfMonth));
+  }
+
+  return { from, to };
+};
+
 const PieGraph = ({ title = "Device Breakdown (Preview)" }: { title?: string }) => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const onPieEnter = (_: any, index: number) => {
@@ -324,6 +370,8 @@ function App() {
   const helpButtonRef = useRef<HTMLButtonElement>(null)
   const helpCloseRef = useRef<HTMLButtonElement>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [selectedRange, setSelectedRange] = useState<DateRange | undefined>()
+  const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data')
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
   const settingsCloseRef = useRef<HTMLButtonElement>(null)
 
@@ -462,7 +510,7 @@ function App() {
 
 
           {/* RESULTS PAGE */}
-          {selectedFilename == 'MyActivity.json' && (
+          {selectedFilename != 'MyActivity.json' && (
             <section aria-label="Results layout preview" className="mt-12">  
             <button
               ref={settingsButtonRef}
@@ -600,11 +648,11 @@ function App() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="takeout-help-title"
-            className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl"
+            aria-labelledby="settings-title"
+            className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
           >
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 className="text-4xl">Custom Filters</h2>
+              <h2 id="settings-title" className="text-4xl">Custom Filters</h2>
               <button
                 ref={settingsCloseRef}
                 type="button"
@@ -621,13 +669,50 @@ function App() {
                 <label className="mb-1 block text-lg font-medium text-slate-700">
                   Custom Data Range
                 </label>
-                <label className="mb-1 block text-md  text-slate-700">
-                  Select two dates of your choice to only visualize data from that range.
+                <label className="mb-3 block text-md text-slate-700">
+                  Select a quick filter button or a range of dates on the calendar to only visualize data from that range.
                 </label>
+                <div className="mb-5 flex flex-wrap gap-2">
+                  {quickFilters.map((filter) => {
+                    const isActive = activeQuickFilter === filter.label
+
+                    return (
+                      <button
+                        key={filter.label}
+                        type="button"
+                        aria-pressed={isActive}
+                        className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                          isActive
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'
+                        }`}
+                        onClick={() => {
+                          setSelectedRange(getQuickFilterRange(filter))
+                          setActiveQuickFilter(filter.label)
+                        }}
+                      >
+                        {filter.label}
+                      </button>
+                    )
+                  })}
+                </div>
                 <DayPicker
                   mode="range"
                   captionLayout="dropdown"
+                  selected={selectedRange}
+                  onSelect={(range) => {
+                    setSelectedRange(range)
+                    setActiveQuickFilter(undefined)
+                  }}
                 />
+                {selectedRange?.from && selectedRange.to && (
+                  <p className="mt-3 text-sm font-medium text-slate-700" aria-live="polite">
+                    Range Selected:{' '}
+                    {rangeDateFormatter.format(selectedRange.from)}
+                    {' - '}
+                    {rangeDateFormatter.format(selectedRange.to)}
+                  </p>
+                )}
               </div>
               <label className="flex items-center gap-2">
                 <input type="checkbox" defaultChecked className="w-4 h-4 cursor-pointer" />
