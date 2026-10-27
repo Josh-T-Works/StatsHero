@@ -10,15 +10,6 @@ import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
 
-{/* Bar Graph Data & Component */}
-const chartData = [
-  { label: 'Jan', x: 4000, y: 2400 },
-  { label: 'Feb', x: 3000, y: 1398 },
-  { label: 'Mar', x: 2000, y: 9800 },
-  { label: 'Apr', x: 2780, y: 3908 },
-  { label: 'May', x: 1890, y: 4800 },
-  { label: 'Jun', x: 2390, y: 3800 },
-];
 
 const IntroStickers = () => {
   // State for the interactive percentage text box
@@ -91,14 +82,82 @@ const IntroStickers = () => {
   );
 };
 
-const BarGraph = ({ title = "" }: { title?: string }) => {
+{/* Bar Graph Data & Component */}
+const videoData = [
+  { label: 'May', x: 1890},
+  { label: 'Jun', x: 2390},
+  { label: 'Jan', x: 4000},
+  { label: 'Feb', x: 3000},
+  { label: 'Mar', x: 2000},
+  { label: 'Apr', x: 2780},
+  { label: 'May', x: 890},
+  { label: 'Jun', x: 2390},
+  { label: 'Jan', x: 2000},
+  { label: 'Feb', x: 30},
+  { label: 'Mar', x: 200},
+  { label: 'Apr', x: 270},
+  { label: 'May', x: 190},
+  { label: 'Jun', x: 390},
+  { label: 'Jan', x: 400},
+  { label: 'Feb', x: 300},
+];
+
+const channelData = [
+  { label: 'CarlSagan42', x: 1890},
+  { label: 'Mark Rober', x: 2390},
+  { label: 'Eragon', x: 4000},
+  { label: 'Planet Peterson', x: 3000},
+  { label: 'Mario PLayz', x: 2000},
+  { label: 'ZackScottGames', x: 2780},
+  { label: 'Arlo', x: 890},
+  { label: 'Lofi Girl', x: 2390},
+  { label: 'Jan', x: 2000},
+  { label: 'Taylor Swift', x: 30},
+  { label: 'Markiplier', x: 200},
+  { label: 'CaseOh', x: 270},
+  { label: 'Amy', x: 190},
+  { label: 'Jubilee', x: 390},
+  { label: 'CBS News', x: 400},
+  { label: 'Ryley', x: 300},
+];
+
+const chartData = [...channelData].sort((a, b) => b.x - a.x);
+
+const videoChartIntervals = ['By Day', 'By Week', 'By Month', 'By Year'] as const;
+type VideoChartInterval = (typeof videoChartIntervals)[number];
+
+const BarGraph = ({ title = "", showIntervalTabs = false }: { title?: string; showIntervalTabs?: boolean }) => {
+  const [activeInterval, setActiveInterval] = useState<VideoChartInterval>('By Day');
+
   return (
     <div className="relative min-h-svh bg-white flex flex-col justify-center items-center">
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      
-      <div className="w-full max-w-4xl h-[500px] mx-auto my-auto bg-white p-6">
+      {showIntervalTabs && (
+        <div className="flex flex-wrap justify-center gap-2 px-6 my-4" role="group" aria-label="Video chart interval">
+          {videoChartIntervals.map((interval) => {
+            const isActive = activeInterval === interval;
+
+            return (
+              <button
+                key={interval}
+                type="button"
+                aria-pressed={isActive}
+                className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-blue-500 bg-transparent text-blue-600 hover:bg-blue-50'
+                }`}
+                onClick={() => setActiveInterval(interval)}
+              >
+                {interval}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="w-full max-w-7xl h-[500px] mx-auto my-auto bg-white p-6">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
@@ -111,8 +170,7 @@ const BarGraph = ({ title = "" }: { title?: string }) => {
               contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
             />
             <Legend wrapperStyle={{ paddingTop: '20px' }}/>
-            <Bar dataKey="x" name="Watch Time (Mins)" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="y" name="Videos Clicked" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -122,10 +180,14 @@ const BarGraph = ({ title = "" }: { title?: string }) => {
 
 {/* Pie Chart Data & Component */}
 const pieData = [
-  { name: 'Chrome', value: 400, fill: '#8b5cf6' },
-  { name: 'Safari', value: 300, fill: '#38bdf8' },
-  { name: 'Firefox', value: 100, fill: '#f43f5e' },
-  { name: 'Edge', value: 200, fill: '#fbbf24' },
+  { name: '12:00am - 3:00am', value: 400, fill: '#111827' }, // Deep Night (Very dark blue/gray)
+  { name: '3:00am - 6:00am',  value: 300, fill: '#3b0764' }, // Pre-Dawn/Twilight (Deep purple)
+  { name: '6:00am - 9:00am',  value: 100, fill: '#f97316' }, // Sunrise (Vibrant orange)
+  { name: '9:00am - 12:00pm', value: 200, fill: '#7dd3fc' }, // Morning (Soft light sky blue)
+  { name: '12:00pm - 3:00pm', value: 350, fill: '#0ea5e9' }, // Midday (Bright clear sky blue)
+  { name: '3:00pm - 6:00pm',  value: 250, fill: '#fbbf24' }, // Golden Hour (Warm amber/yellow)
+  { name: '6:00pm - 9:00pm',  value: 450, fill: '#be185d' }, // Sunset/Dusk (Deep pinkish-red)
+  { name: '9:00pm - 12:00am', value: 500, fill: '#1e1e3f' }, // Night (Dark indigo)
 ];
 
 const renderActiveShape = (props: PieSectorDataItem) => {
@@ -165,52 +227,6 @@ const renderActiveShape = (props: PieSectorDataItem) => {
       </text>
     </g>
   );
-};
-
-const quickFilters = [
-  { label: 'All Data (Default)' },
-  { label: 'Last Week', amount: 1, unit: 'week' },
-  { label: 'Last 2 Weeks', amount: 2, unit: 'week' },
-  { label: 'Last Month', amount: 1, unit: 'month' },
-  { label: 'Last 3 Months', amount: 3, unit: 'month' },
-  { label: 'Last 6 Months', amount: 6, unit: 'month' },
-  { label: 'Last Year', amount: 1, unit: 'year' },
-  { label: 'Last 2 Years', amount: 2, unit: 'year' },
-  { label: 'Last 3 Years', amount: 3, unit: 'year' },
-] as const;
-
-type QuickFilter = (typeof quickFilters)[number];
-const rangeDateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-});
-
-const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
-  if (!('amount' in filter)) {
-    return undefined;
-  }
-
-  const to = new Date();
-  to.setHours(0, 0, 0, 0);
-  const from = new Date(to);
-
-  if (filter.unit === 'week') {
-    const days = filter.amount * (filter.unit === 'week' ? 7 : 1);
-    from.setDate(from.getDate() - days);
-  } else {
-    const dayOfMonth = from.getDate();
-    from.setDate(1);
-    if (filter.unit === 'month') {
-      from.setMonth(from.getMonth() - filter.amount);
-    } else {
-      from.setFullYear(from.getFullYear() - filter.amount);
-    }
-    const lastDayOfMonth = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
-    from.setDate(Math.min(dayOfMonth, lastDayOfMonth));
-  }
-
-  return { from, to };
 };
 
 const PieGraph = ({ title = "Device Breakdown (Preview)" }: { title?: string }) => {
@@ -259,12 +275,12 @@ const LeaderboardChart = ({ title = "Top Channels (Preview)" }: { title?: string
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm">
+      <div className="w-full max-w-7xl h-[60vh] mt-12">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             layout="vertical"
             data={sortedData}
-            margin={{ top: 10, right: 30, left: 40, bottom: 0 }}
+            margin={{ top: 10, right: 10, left: 100, bottom: 0 }}
           >
             <XAxis type="number" hide />
             <YAxis 
@@ -272,19 +288,31 @@ const LeaderboardChart = ({ title = "Top Channels (Preview)" }: { title?: string
               dataKey="channel" 
               axisLine={true} 
               tickLine={false} 
-              tick={{ fill: '#475569', fontSize: 14, fontWeight: 500 }} 
+              tick={{ fill: '#475569', fontSize: 28, fontWeight: 500 }} 
             />
             <Tooltip 
               cursor={{ fill: '#f1f5f9' }}
               contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
             />
-            <Bar dataKey="minutes" radius={[0, 4, 4, 0]} barSize={32}>
-              {sortedData.map((entry, index) => (
-                <Cell
-                  key={`cell-${index}`} 
-                  fill={index === 0 ? '#8b5cf6' : '#93c5fd'} 
-                />
-              ))}
+            <Bar dataKey="minutes" radius={[0, 4, 4, 0]} barSize={128}>
+              {sortedData.map((entry, index) => {
+                // Define your medal colors and default color
+                const medalColors = [
+                  '#fbbf24', // Gold (Tailwind amber-400)
+                  '#94a3b8', // Silver (Tailwind slate-400)
+                  '#d97706'  // Bronze (Tailwind amber-600)
+                ];
+                
+                // If index is 0, 1, or 2, it uses the medal color. Otherwise, it uses light blue.
+                const barColor = medalColors[index] || '#93c5fd';
+
+                return (
+                  <Cell
+                    key={`cell-${index}`} 
+                    fill={barColor} 
+                  />
+                );
+              })}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -295,18 +323,182 @@ const LeaderboardChart = ({ title = "Top Channels (Preview)" }: { title?: string
 
 {/* Word Cloud Data & Component */}
 const wordCloudData = [
-  { text: 'Elden Ring', value: 120 },
-  { text: 'React', value: 95 },
-  { text: 'Tailwind', value: 80 },
-  { text: 'Podcast', value: 65 },
-  { text: 'Gaming', value: 55 },
-  { text: 'Tutorial', value: 45 },
-  { text: 'Tech', value: 40 },
-  { text: 'Vite', value: 30 },
-  { text: 'Python', value: 25 },
+  { text: 'React', value: 485 },
+  { text: 'Elden Ring', value: 460 },
+  { text: 'Podcast', value: 420 },
+  { text: 'TypeScript', value: 390 },
+  { text: 'Gaming', value: 380 },
+  { text: 'JavaScript', value: 350 },
+  { text: 'Tailwind CSS', value: 340 },
+  { text: 'Lofi Hip Hop', value: 325 },
+  { text: 'Tutorial', value: 310 },
+  { text: 'Next.js', value: 295 },
+  { text: 'Minecraft', value: 280 },
+  { text: 'Vite', value: 275 },
+  { text: 'Python', value: 260 },
+  { text: 'Web Development', value: 250 },
+  { text: 'Speedrun', value: 245 },
+  { text: 'AI', value: 235 },
+  { text: 'ChatGPT', value: 225 },
+  { text: 'Review', value: 220 },
+  { text: 'Unboxing', value: 210 },
+  { text: 'Tech News', value: 205 },
+  { text: 'Valorant', value: 200 },
+  { text: 'CSS', value: 195 },
+  { text: 'Machine Learning', value: 190 },
+  { text: 'Software Engineering', value: 185 },
+  { text: 'Vlog', value: 180 },
+  { text: 'Fitness', value: 175 },
+  { text: 'Workout', value: 170 },
+  { text: 'Cooking', value: 165 },
+  { text: 'React Native', value: 160 },
+  { text: 'Node.js', value: 155 },
+  { text: 'Documentary', value: 150 },
+  { text: 'Cyberpunk 2077', value: 145 },
+  { text: 'Baldur\'s Gate 3', value: 142 },
+  { text: 'Frontend', value: 138 },
+  { text: 'Backend', value: 135 },
+  { text: 'Docker', value: 130 },
+  { text: 'Linux', value: 125 },
+  { text: 'Hardware', value: 120 },
+  { text: 'PC Build', value: 118 },
+  { text: 'Zelda', value: 115 },
+  { text: 'Nintendo', value: 112 },
+  { text: 'PlayStation', value: 110 },
+  { text: 'Xbox', value: 108 },
+  { text: 'Chess', value: 105 },
+  { text: 'Music Video', value: 102 },
+  { text: 'Live Stream', value: 100 },
+  { text: 'Highlights', value: 98 },
+  { text: 'Esports', value: 96 },
+  { text: 'Comedy', value: 94 },
+  { text: 'Standup', value: 92 },
+  { text: 'AWS', value: 90 },
+  { text: 'Git', value: 88 },
+  { text: 'GitHub', value: 86 },
+  { text: 'VS Code', value: 84 },
+  { text: 'UI/UX', value: 82 },
+  { text: 'Design', value: 80 },
+  { text: 'Figma', value: 78 },
+  { text: 'Photography', value: 76 },
+  { text: 'Video Editing', value: 74 },
+  { text: 'Premiere Pro', value: 72 },
+  { text: 'Cinematography', value: 70 },
+  { text: 'Finance', value: 68 },
+  { text: 'Investing', value: 66 },
+  { text: 'Crypto', value: 64 },
+  { text: 'Bitcoin', value: 62 },
+  { text: 'Productivity', value: 60 },
+  { text: 'Study Music', value: 58 },
+  { text: 'Space', value: 56 },
+  { text: 'Science', value: 54 },
+  { text: 'Physics', value: 52 },
+  { text: 'History', value: 50 },
+  { text: 'True Crime', value: 49 },
+  { text: 'Mystery', value: 48 },
+  { text: 'Movie Review', value: 47 },
+  { text: 'Trailer', value: 46 },
+  { text: 'Anime', value: 45 },
+  { text: 'Manga', value: 44 },
+  { text: 'Travel', value: 43 },
+  { text: 'Japan', value: 42 },
+  { text: 'Street Food', value: 41 },
+  { text: 'Baking', value: 40 },
+  { text: 'Recipe', value: 39 },
+  { text: 'Coffee', value: 38 },
+  { text: 'Espresso', value: 37 },
+  { text: 'Mechanical Keyboards', value: 36 },
+  { text: 'Desk Setup', value: 35 },
+  { text: 'Smart Home', value: 34 },
+  { text: 'Apple', value: 33 },
+  { text: 'Android', value: 32 },
+  { text: 'Gadgets', value: 31 },
+  { text: 'Cars', value: 30 },
+  { text: 'Formula 1', value: 29 },
+  { text: 'Basketball', value: 28 },
+  { text: 'NBA', value: 27 },
+  { text: 'Football', value: 26 },
+  { text: 'Soccer', value: 25 },
+  { text: 'Martial Arts', value: 24 },
+  { text: 'UFC', value: 23 },
+  { text: 'DIY', value: 22 },
+  { text: 'Woodworking', value: 20 },
+    { text: 'GitHub', value: 86 },
+  { text: 'VS Code', value: 84 },
+  { text: 'UI/UX', value: 82 },
+  { text: 'Design', value: 80 },
+  { text: 'Figma', value: 78 },
+  { text: 'Photography', value: 76 },
+  { text: 'Video Editing', value: 74 },
+  { text: 'Premiere Pro', value: 72 },
+  { text: 'Cinematography', value: 70 },
+  { text: 'Finance', value: 68 },
+  { text: 'Investing', value: 66 },
+  { text: 'Crypto', value: 64 },
+  { text: 'Bitcoin', value: 62 },
+  { text: 'Productivity', value: 60 },
+  { text: 'Study Music', value: 58 },
+  { text: 'Space', value: 56 },
+  { text: 'Science', value: 54 },
+  { text: 'Physics', value: 52 },
+  { text: 'History', value: 50 },
+  { text: 'True Crime', value: 49 },
+  { text: 'Mystery', value: 48 },
+  { text: 'Movie Review', value: 47 },
+  { text: 'Trailer', value: 46 },
+  { text: 'Anime', value: 45 },
+  { text: 'Manga', value: 44 },
+  { text: 'Travel', value: 43 },
+  { text: 'Japan', value: 42 },
+  { text: 'Street Food', value: 41 },
+  { text: 'Baking', value: 40 },
+  { text: 'Recipe', value: 39 },
+  { text: 'Coffee', value: 38 },
+  { text: 'Espresso', value: 37 },
+  { text: 'Mechanical Keyboards', value: 36 },
+  { text: 'Desk Setup', value: 35 },
+  { text: 'Smart Home', value: 34 },
+  { text: 'Apple', value: 33 },
+  { text: 'Android', value: 32 },
+  { text: 'Gadgets', value: 31 },
+  { text: 'Cars', value: 30 },
+  { text: 'Formula 1', value: 29 },
+  { text: 'Basketball', value: 28 },
+  { text: 'NBA', value: 27 },
+  { text: 'Football', value: 26 },
+  { text: 'Soccer', value: 25 },
+  { text: 'Martial Arts', value: 24 },
+  { text: 'UFC', value: 23 },
+  { text: 'DIY', value: 22 },
+  { text: 'Woodworking', value: 20 },
 ];
 
-const CLOUD_COLORS = ['#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1'];
+const CLOUD_COLORS = [
+  // Your original 6 colors
+  '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
+  
+  // 20 new matching colors
+  '#14b8a6', // Teal
+  '#10b981', // Emerald
+  '#22c55e', // Green
+  '#84cc16', // Lime
+  '#eab308', // Yellow
+  '#f97316', // Orange
+  '#ef4444', // Red
+  '#ec4899', // Pink
+  '#d946ef', // Fuchsia
+  '#06b6d4', // Cyan
+  '#3b82f6', // Blue
+  '#0ea5e9', // Sky Blue
+  '#4f46e5', // Deep Indigo
+  '#7c3aed', // Deep Violet
+  '#fb7185', // Soft Rose
+  '#fb923c', // Soft Orange
+  '#2dd4bf', // Soft Teal
+  '#a3e635', // Soft Lime
+  '#f472b6', // Soft Pink
+  '#22d3ee'  // Soft Cyan
+];
 
 const WordCloudChart = ({ title = "Top Topics (Preview)" }: { title?: string }) => {
   const fontScale = useMemo(() => {
@@ -322,7 +514,7 @@ const WordCloudChart = ({ title = "Top Topics (Preview)" }: { title?: string }) 
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      <div className="w-full max-w-4xl h-[400px] mt-12 bg-white p-6 rounded-xl shadow-sm flex items-center justify-center">
+      <div className="w-full max-w-7xl h-[70vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
         {/* ParentSize dynamically passes width & height down to VisxWordCloud */}
         <ParentSize>
           {({ width, height }) => (
@@ -358,6 +550,52 @@ const WordCloudChart = ({ title = "Top Topics (Preview)" }: { title?: string }) 
       </div>
     </div>
   );
+};
+
+const quickFilters = [
+  { label: 'All Data (Default)' },
+  { label: 'Last Week', amount: 1, unit: 'week' },
+  { label: 'Last 2 Weeks', amount: 2, unit: 'week' },
+  { label: 'Last Month', amount: 1, unit: 'month' },
+  { label: 'Last 3 Months', amount: 3, unit: 'month' },
+  { label: 'Last 6 Months', amount: 6, unit: 'month' },
+  { label: 'Last Year', amount: 1, unit: 'year' },
+  { label: 'Last 2 Years', amount: 2, unit: 'year' },
+  { label: 'Last 3 Years', amount: 3, unit: 'year' },
+] as const;
+
+type QuickFilter = (typeof quickFilters)[number];
+const rangeDateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
+  if (!('amount' in filter)) {
+    return undefined;
+  }
+
+  const to = new Date();
+  to.setHours(0, 0, 0, 0);
+  const from = new Date(to);
+
+  if (filter.unit === 'week') {
+    const days = filter.amount * (filter.unit === 'week' ? 7 : 1);
+    from.setDate(from.getDate() - days);
+  } else {
+    const dayOfMonth = from.getDate();
+    from.setDate(1);
+    if (filter.unit === 'month') {
+      from.setMonth(from.getMonth() - filter.amount);
+    } else {
+      from.setFullYear(from.getFullYear() - filter.amount);
+    }
+    const lastDayOfMonth = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
+    from.setDate(Math.min(dayOfMonth, lastDayOfMonth));
+  }
+
+  return { from, to };
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -523,8 +761,10 @@ function App() {
             <div className="relative left-1/2 w-screen -translate-x-1/2">
               {/* BAR GRAPHS */}
               <IntroStickers />
-                <BarGraph title="Number of Videos" />
+                <BarGraph title="Number of Videos" showIntervalTabs />
+                <span>Fun Fact: You watched 356 videos on October 23, 2026, the most out of any day!</span>
                 <BarGraph title="Most Watched Channels" />
+                <span>Fun Fact: A total of 7 channels posted over 50% of the videos you've watched!</span>
               {/* PIE CHARTS */}
                 <div className="grid grid-cols-2">
                   <PieGraph title="Time When Videos are Watched" />
