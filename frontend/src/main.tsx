@@ -83,7 +83,7 @@ const IntroStickers = () => {
 };
 
 {/* Bar Graph Data & Component */}
-const videoData = [
+const chartData = [
   { label: 'May', x: 1890},
   { label: 'Jun', x: 2390},
   { label: 'Jan', x: 4000},
@@ -121,7 +121,7 @@ const channelData = [
   { label: 'Ryley', x: 300},
 ];
 
-const chartData = [...channelData].sort((a, b) => b.x - a.x);
+const sortedChannelData = [...channelData].sort((a, b) => b.x - a.x);
 
 const videoChartIntervals = ['By Day', 'By Week', 'By Month', 'By Year'] as const;
 type VideoChartInterval = (typeof videoChartIntervals)[number];
