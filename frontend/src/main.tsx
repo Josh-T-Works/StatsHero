@@ -84,22 +84,22 @@ const IntroStickers = () => {
 
 {/* Bar Graph Data & Component */}
 const chartData = [
-  { label: 'May', x: 1890},
-  { label: 'Jun', x: 2390},
-  { label: 'Jan', x: 4000},
-  { label: 'Feb', x: 3000},
-  { label: 'Mar', x: 2000},
-  { label: 'Apr', x: 2780},
-  { label: 'May', x: 890},
-  { label: 'Jun', x: 2390},
-  { label: 'Jan', x: 2000},
-  { label: 'Feb', x: 30},
-  { label: 'Mar', x: 200},
-  { label: 'Apr', x: 270},
-  { label: 'May', x: 190},
-  { label: 'Jun', x: 390},
-  { label: 'Jan', x: 400},
-  { label: 'Feb', x: 300},
+  { label: '10/11/26', x: 1890},
+  { label: '10/12/26', x: 2390},
+  { label: '10/13/26', x: 4000},
+  { label: '10/14/26', x: 3000},
+  { label: '10/15/26', x: 2000},
+  { label: '10/16/26', x: 2780},
+  { label: '10/17/26', x: 890},
+  { label: '10/18/26', x: 2390},
+  { label: '10/19/26', x: 2000},
+  { label: '10/20/26', x: 30},
+  { label: '10/21/26', x: 200},
+  { label: '10/22/26', x: 270},
+  { label: '10/23/26', x: 190},
+  { label: '10/24/26', x: 390},
+  { label: '10/25/26', x: 400},
+  { label: '10/26/26', x: 300},
 ];
 
 const channelData = [
@@ -190,6 +190,46 @@ const pieData = [
   { name: '9:00pm - 12:00am', value: 500, fill: '#1e1e3f' }, // Night (Dark indigo)
 ];
 
+const videoLengthData = [
+  { name: '<2 minutes', value: 400, fill: '#0e8d00' }, 
+  { name: '2-5 minutes', value: 400, fill: '#1fff1b' },
+  { name: '5-10 minutes', value: 400, fill: '#7cff70' },
+  { name: '10-30 minutes', value: 400, fill: '#faf74a' },
+  { name: '30-60 minutes', value: 400, fill: '#cc7b00' },
+  { name: '1-2 hours', value: 400, fill: '#ff1515' },
+  { name: '2-3 hours', value: 400, fill: '#860b00' },
+  { name: '3+ hours', value: 400, fill: '#3e0000' },
+];
+
+const publishDateData = [
+  { name: '<1 day ago', value: 400, fill: '#0e8d00' },
+  { name: '1-7 days ago', value: 400, fill: '#0e8d00' },
+  { name: '1-4 weeks ago', value: 400, fill: '#0e8d00' },
+  { name: '1-6 months ago', value: 400, fill: '#0e8d00' },
+  { name: '6-12 months ago', value: 400, fill: '#0e8d00' },
+  { name: '1-5 years ago', value: 400, fill: '#0e8d00' },
+  { name: '5-10 years ago', value: 400, fill: '#0e8d00' },
+  { name: '10+ years ago', value: 400, fill: '#0e8d00' },
+]
+
+const categoryData = [
+  { text: 'Gaming', value: 485 },
+  { text: 'Science & Technology', value: 410 },
+  { text: 'Entertainment', value: 380 },
+  { text: 'Music', value: 320 },
+  { text: 'Education', value: 290 },
+  { text: 'Howto & Style', value: 250 },
+  { text: 'Comedy', value: 210 },
+  { text: 'People & Blogs', value: 180 },
+  { text: 'Film & Animation', value: 150 },
+  { text: 'News & Politics', value: 120 },
+  { text: 'Sports', value: 95 },
+  { text: 'Travel & Events', value: 70 },
+  { text: 'Pets & Animals', value: 50 },
+  { text: 'Autos & Vehicles', value: 35 },
+  { text: 'Nonprofits & Activism', value: 20 },
+]
+
 const renderActiveShape = (props: PieSectorDataItem) => {
   const RADIAN = Math.PI / 180;
   const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
@@ -259,6 +299,14 @@ const PieGraph = ({ title = "Device Breakdown (Preview)" }: { title?: string }) 
 };
 
 {/* Leaderboard Data & Component */}
+const mostWatchedVideos = [
+  { video: 'me at the zoo', count: 420 },
+  { video: 'MrBeast challenge', count: 1150 },
+  { video: 'my music mix', count: 640 },
+  { video: 'ROCKET LEAGUE #1 MOMENT', count: 1420 },
+  { video: 'Lets go Justin!', count: 890 },
+];
+
 const rawLeaderboardData = [
   { channel: 'Kurzgesagt', minutes: 420 },
   { channel: 'MrBeast', minutes: 1150 },
@@ -423,56 +471,16 @@ const wordCloudData = [
   { text: 'UFC', value: 23 },
   { text: 'DIY', value: 22 },
   { text: 'Woodworking', value: 20 },
-    { text: 'GitHub', value: 86 },
-  { text: 'VS Code', value: 84 },
-  { text: 'UI/UX', value: 82 },
-  { text: 'Design', value: 80 },
-  { text: 'Figma', value: 78 },
-  { text: 'Photography', value: 76 },
-  { text: 'Video Editing', value: 74 },
-  { text: 'Premiere Pro', value: 72 },
-  { text: 'Cinematography', value: 70 },
-  { text: 'Finance', value: 68 },
-  { text: 'Investing', value: 66 },
-  { text: 'Crypto', value: 64 },
-  { text: 'Bitcoin', value: 62 },
-  { text: 'Productivity', value: 60 },
-  { text: 'Study Music', value: 58 },
-  { text: 'Space', value: 56 },
-  { text: 'Science', value: 54 },
-  { text: 'Physics', value: 52 },
-  { text: 'History', value: 50 },
-  { text: 'True Crime', value: 49 },
-  { text: 'Mystery', value: 48 },
-  { text: 'Movie Review', value: 47 },
-  { text: 'Trailer', value: 46 },
-  { text: 'Anime', value: 45 },
-  { text: 'Manga', value: 44 },
-  { text: 'Travel', value: 43 },
-  { text: 'Japan', value: 42 },
-  { text: 'Street Food', value: 41 },
-  { text: 'Baking', value: 40 },
-  { text: 'Recipe', value: 39 },
-  { text: 'Coffee', value: 38 },
-  { text: 'Espresso', value: 37 },
-  { text: 'Mechanical Keyboards', value: 36 },
-  { text: 'Desk Setup', value: 35 },
-  { text: 'Smart Home', value: 34 },
-  { text: 'Apple', value: 33 },
-  { text: 'Android', value: 32 },
-  { text: 'Gadgets', value: 31 },
-  { text: 'Cars', value: 30 },
-  { text: 'Formula 1', value: 29 },
-  { text: 'Basketball', value: 28 },
-  { text: 'NBA', value: 27 },
-  { text: 'Football', value: 26 },
-  { text: 'Soccer', value: 25 },
-  { text: 'Martial Arts', value: 24 },
-  { text: 'UFC', value: 23 },
-  { text: 'DIY', value: 22 },
-  { text: 'Woodworking', value: 20 },
 ];
 
+const videoTopicData = [
+  { text: 'React', value: 485 },
+  { text: 'Elden Ring', value: 460 },
+  { text: 'Podcast', value: 420 },
+  { text: 'TypeScript', value: 390 },
+  { text: 'Gaming', value: 380 },
+];
+  //etc...
 const CLOUD_COLORS = [
   // Your original 6 colors
   '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
@@ -762,7 +770,7 @@ function App() {
               {/* BAR GRAPHS */}
               <IntroStickers />
                 <BarGraph title="Number of Videos" showIntervalTabs />
-                <span>Fun Fact: You watched 356 videos on October 23, 2026, the most out of any day!</span>
+                <span>Fun Fact: You watched 4000 videos on October 13, 2026, the most out of any day!</span>
                 <BarGraph title="Most Watched Channels" />
                 <span>Fun Fact: A total of 7 channels posted over 50% of the videos you've watched!</span>
               {/* PIE CHARTS */}
