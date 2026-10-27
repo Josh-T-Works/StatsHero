@@ -102,6 +102,8 @@ const chartData = [
   { label: '10/26/26', x: 300},
 ];
 
+type BarGraphDatum = { label: string; x: number };
+
 const channelData = [
   { label: 'CarlSagan42', x: 1890},
   { label: 'Mark Rober', x: 2390},
@@ -121,12 +123,18 @@ const channelData = [
   { label: 'Ryley', x: 300},
 ];
 
-const sortedChannelData = [...channelData].sort((a, b) => b.x - a.x);
-
 const videoChartIntervals = ['By Day', 'By Week', 'By Month', 'By Year'] as const;
 type VideoChartInterval = (typeof videoChartIntervals)[number];
 
-const BarGraph = ({ title = "", showIntervalTabs = false }: { title?: string; showIntervalTabs?: boolean }) => {
+const BarGraph = ({
+  title = "",
+  data,
+  showIntervalTabs = false,
+}: {
+  title?: string;
+  data: BarGraphDatum[];
+  showIntervalTabs?: boolean;
+}) => {
   const [activeInterval, setActiveInterval] = useState<VideoChartInterval>('By Day');
 
   return (
@@ -160,7 +168,7 @@ const BarGraph = ({ title = "", showIntervalTabs = false }: { title?: string; sh
       <div className="w-full max-w-7xl h-[500px] mx-auto my-auto bg-white p-6">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            data={chartData}
+            data={data}
             margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
           >
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
@@ -191,26 +199,26 @@ const pieData = [
 ];
 
 const videoLengthData = [
-  { name: '<2 minutes', value: 400, fill: '#0e8d00' }, 
-  { name: '2-5 minutes', value: 400, fill: '#1fff1b' },
-  { name: '5-10 minutes', value: 400, fill: '#7cff70' },
-  { name: '10-30 minutes', value: 400, fill: '#faf74a' },
-  { name: '30-60 minutes', value: 400, fill: '#cc7b00' },
-  { name: '1-2 hours', value: 400, fill: '#ff1515' },
-  { name: '2-3 hours', value: 400, fill: '#860b00' },
-  { name: '3+ hours', value: 400, fill: '#3e0000' },
+  { name: '<2 minutes', value: 320, fill: '#16a34a' },   // Green
+  { name: '2-5 minutes', value: 850, fill: '#22c55e' },  // Light Green
+  { name: '5-10 minutes', value: 1420, fill: '#84cc16' }, // Lime Green
+  { name: '10-30 minutes', value: 1890, fill: '#eab308' },// Yellow
+  { name: '30-60 minutes', value: 740, fill: '#f97316' }, // Orange
+  { name: '1-2 hours', value: 310, fill: '#ef4444' },    // Red
+  { name: '2-3 hours', value: 115, fill: '#b91c1c' },    // Dark Red
+  { name: '3+ hours', value: 45, fill: '#7f1d1d' },      // Very Dark Red
 ];
 
 const publishDateData = [
-  { name: '<1 day ago', value: 400, fill: '#0e8d00' },
-  { name: '1-7 days ago', value: 400, fill: '#0e8d00' },
-  { name: '1-4 weeks ago', value: 400, fill: '#0e8d00' },
-  { name: '1-6 months ago', value: 400, fill: '#0e8d00' },
-  { name: '6-12 months ago', value: 400, fill: '#0e8d00' },
-  { name: '1-5 years ago', value: 400, fill: '#0e8d00' },
-  { name: '5-10 years ago', value: 400, fill: '#0e8d00' },
-  { name: '10+ years ago', value: 400, fill: '#0e8d00' },
-]
+  { name: '<1 day ago', value: 210, fill: '#10b981' },    // Fresh Emerald
+  { name: '1-7 days ago', value: 980, fill: '#06b6d4' },  // Cyan
+  { name: '1-4 weeks ago', value: 1650, fill: '#0ea5e9' }, // Sky Blue
+  { name: '1-6 months ago', value: 1410, fill: '#3b82f6' },// Blue
+  { name: '6-12 months ago', value: 820, fill: '#6366f1' },// Indigo
+  { name: '1-5 years ago', value: 540, fill: '#8b5cf6' },  // Purple
+  { name: '5-10 years ago', value: 230, fill: '#64748b' }, // Slate Gray
+  { name: '10+ years ago', value: 85, fill: '#334155' },   // Dark Slate
+];
 
 const categoryData = [
   { text: 'Gaming', value: 485 },
@@ -229,6 +237,8 @@ const categoryData = [
   { text: 'Autos & Vehicles', value: 35 },
   { text: 'Nonprofits & Activism', value: 20 },
 ]
+
+type PieGraphDatum = { name: string; value: number; fill: string };
 
 const renderActiveShape = (props: PieSectorDataItem) => {
   const RADIAN = Math.PI / 180;
@@ -269,7 +279,13 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   );
 };
 
-const PieGraph = ({ title = "Device Breakdown (Preview)" }: { title?: string }) => {
+const PieGraph = ({
+  title = "Device Breakdown (Preview)",
+  data,
+}: {
+  title?: string;
+  data: PieGraphDatum[];
+}) => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const onPieEnter = (_: any, index: number) => {
     setActiveIndex(index);
@@ -284,12 +300,14 @@ const PieGraph = ({ title = "Device Breakdown (Preview)" }: { title?: string }) 
           <Pie
             activeIndex={activeIndex}
             activeShape={renderActiveShape}
-            data={pieData}
+            data={data}
             cx="50%"
             cy="50%"
             innerRadius="30%"
             outerRadius="60%"
             dataKey="value"
+            startAngle={90}
+            endAngle={-270}   
             onMouseEnter={onPieEnter}
           />
         </PieChart>
@@ -300,24 +318,32 @@ const PieGraph = ({ title = "Device Breakdown (Preview)" }: { title?: string }) 
 
 {/* Leaderboard Data & Component */}
 const mostWatchedVideos = [
-  { video: 'me at the zoo', count: 420 },
-  { video: 'MrBeast challenge', count: 1150 },
-  { video: 'my music mix', count: 640 },
-  { video: 'ROCKET LEAGUE #1 MOMENT', count: 1420 },
-  { video: 'Lets go Justin!', count: 890 },
+  { label: 'me at the zoo', value: 420 },
+  { label: 'MrBeast challenge', value: 1150 },
+  { label: 'my music mix', value: 640 },
+  { label: 'ROCKET LEAGUE #1 MOMENT', value: 1420 },
+  { label: 'Lets go Justin!', value: 890 },
 ];
 
 const rawLeaderboardData = [
-  { channel: 'Kurzgesagt', minutes: 420 },
-  { channel: 'MrBeast', minutes: 1150 },
-  { channel: 'Fireship', minutes: 640 },
-  { channel: 'Marques Brownlee', minutes: 1420 },
-  { channel: 'Veritasium', minutes: 890 },
+  { label: 'Kurzgesagt', value: 420 },
+  { label: 'MrBeast', value: 1150 },
+  { label: 'Fireship', value: 640 },
+  { label: 'Marques Brownlee', value: 1420 },
+  { label: 'Veritasium', value: 890 },
 ];
 
-const sortedData = [...rawLeaderboardData].sort((a, b) => b.minutes - a.minutes);
+type LeaderboardDatum = { label: string; value: number };
 
-const LeaderboardChart = ({ title = "Top Channels (Preview)" }: { title?: string }) => {
+const LeaderboardChart = ({
+  title = "Top Channels (Preview)",
+  data,
+}: {
+  title?: string;
+  data: LeaderboardDatum[];
+}) => {
+  const sortedData = [...data].sort((a, b) => b.value - a.value);
+
   return (
     <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8">
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
@@ -330,10 +356,10 @@ const LeaderboardChart = ({ title = "Top Channels (Preview)" }: { title?: string
             data={sortedData}
             margin={{ top: 10, right: 10, left: 100, bottom: 0 }}
           >
-            <XAxis type="number" hide />
+            <XAxis type="number" />
             <YAxis 
               type="category" 
-              dataKey="channel" 
+              dataKey="label"
               axisLine={true} 
               tickLine={false} 
               tick={{ fill: '#475569', fontSize: 28, fontWeight: 500 }} 
@@ -342,7 +368,7 @@ const LeaderboardChart = ({ title = "Top Channels (Preview)" }: { title?: string
               cursor={{ fill: '#f1f5f9' }}
               contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
             />
-            <Bar dataKey="minutes" radius={[0, 4, 4, 0]} barSize={128}>
+            <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={128}>
               {sortedData.map((entry, index) => {
                 // Define your medal colors and default color
                 const medalColors = [
@@ -474,13 +500,106 @@ const wordCloudData = [
 ];
 
 const videoTopicData = [
-  { text: 'React', value: 485 },
-  { text: 'Elden Ring', value: 460 },
-  { text: 'Podcast', value: 420 },
-  { text: 'TypeScript', value: 390 },
-  { text: 'Gaming', value: 380 },
+  { text: 'How To', value: 495 },
+  { text: 'Full Gameplay', value: 470 },
+  { text: 'Best Moments', value: 440 },
+  { text: 'Tier List', value: 415 },
+  { text: 'Reaction', value: 395 },
+  { text: 'Highlights', value: 375 },
+  { text: 'Guide', value: 360 },
+  { text: 'Explained', value: 335 },
+  { text: 'Setup Tour', value: 320 },
+  { text: 'Secrets', value: 305 },
+  { text: 'Honest Review', value: 285 },
+  { text: 'Comparison', value: 270 },
+  { text: 'Tips & Tricks', value: 265 },
+  { text: 'Full Album', value: 255 },
+  { text: 'Challenge', value: 240 },
+  { text: 'Breakdown', value: 230 },
+  { text: 'Top 10', value: 225 },
+  { text: 'Crash Course', value: 215 },
+  { text: 'Deep Dive', value: 210 },
+  { text: 'Interview', value: 202 },
+  { text: 'Mistakes To Avoid', value: 198 },
+  { text: '24 Hour Challenge', value: 192 },
+  { text: 'First Look', value: 188 },
+  { text: 'Live Q&A', value: 182 },
+  { text: 'Beginner Guide', value: 178 },
+  { text: 'Uncut', value: 172 },
+  { text: 'Behind The Scenes', value: 168 },
+  { text: 'Bloopers', value: 162 },
+  { text: 'Remastered', value: 158 },
+  { text: 'Official Trailer', value: 152 },
+  { text: 'Is It Worth It?', value: 148 },
+  { text: 'Build Log', value: 144 },
+  { text: 'Step By Step', value: 140 },
+  { text: 'Q&A', value: 136 },
+  { text: 'Day In The Life', value: 132 },
+  { text: 'Anatomy Of', value: 128 },
+  { text: 'Retrospective', value: 124 },
+  { text: 'Analysis', value: 121 },
+  { text: 'Full Match', value: 117 },
+  { text: 'Best Settings', value: 114 },
+  { text: 'Longform', value: 111 },
+  { text: 'Masterclass', value: 107 },
+  { text: 'Case Study', value: 104 },
+  { text: 'Benchmarks', value: 101 },
+  { text: 'Road Trip', value: 99 },
+  { text: 'Room Tour', value: 97 },
+  { text: 'Teardown', value: 93 },
+  { text: 'Vlogmas', value: 91 },
+  { text: 'Speed Paint', value: 89 },
+  { text: 'Timelapse', value: 87 },
+  { text: 'Unboxed', value: 85 },
+  { text: 'Restoration', value: 83 },
+  { text: 'Transformation', value: 81 },
+  { text: 'How I Built This', value: 79 },
+  { text: 'First Impressions', value: 77 },
+  { text: 'Experiments', value: 75 },
+  { text: 'What Happened To', value: 73 },
+  { text: 'The History Of', value: 71 },
+  { text: 'Lore Explained', value: 69 },
+  { text: 'Ending Explained', value: 67 },
+  { text: 'Hidden Features', value: 65 },
+  { text: 'Pro Vs Noob', value: 63 },
+  { text: '100 Days', value: 61 },
+  { text: 'No Damage', value: 59 },
+  { text: 'World Record', value: 57 },
+  { text: 'Compilation', value: 55 },
+  { text: 'Try Not To Laugh', value: 53 },
+  { text: 'Mythbusting', value: 51 },
+  { text: 'Zero To Hero', value: 49 },
+  { text: 'Ultimate Guide', value: 48 },
+  { text: 'Road To Diamond', value: 47 },
+  { text: 'Ranked', value: 46 },
+  { text: 'Solo Run', value: 45 },
+  { text: 'Speedrun Any%', value: 44 },
+  { text: 'Co-Op', value: 43 },
+  { text: 'Modded', value: 42 },
+  { text: 'Hardcore Mode', value: 41 },
+  { text: 'Blind Playthrough', value: 40 },
+  { text: 'Walkthrough', value: 39 },
+  { text: 'No Commentary', value: 38 },
+  { text: 'Acoustic Cover', value: 37 },
+  { text: 'Live Performance', value: 36 },
+  { text: 'Remix', value: 35 },
+  { text: 'Extended Cut', value: 34 },
+  { text: 'Short Film', value: 33 },
+  { text: 'Animation', value: 32 },
+  { text: 'CGI Breakdown', value: 31 },
+  { text: 'VFX Breakdown', value: 30 },
+  { text: 'Soundtrack', value: 29 },
+  { text: 'ASMR', value: 28 },
+  { text: 'Ambience', value: 27 },
+  { text: 'Guided Meditation', value: 26 },
+  { text: 'Meal Prep', value: 25 },
+  { text: 'What I Eat In A Day', value: 24 },
+  { text: ' Haul', value: 23 },
+  { text: 'Thrift Flip', value: 22 },
+  { text: 'Makeover', value: 21 },
+  { text: 'Clean With Me', value: 20 },
 ];
-  //etc...
+
 const CLOUD_COLORS = [
   // Your original 6 colors
   '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
@@ -508,14 +627,28 @@ const CLOUD_COLORS = [
   '#22d3ee'  // Soft Cyan
 ];
 
-const WordCloudChart = ({ title = "Top Topics (Preview)" }: { title?: string }) => {
+const categoryPieData: PieGraphDatum[] = categoryData.map(({ text, value }, index) => ({
+  name: text,
+  value,
+  fill: CLOUD_COLORS[index % CLOUD_COLORS.length],
+}));
+
+type WordCloudDatum = { text: string; value: number };
+
+const WordCloudChart = ({
+  title = "Top Topics (Preview)",
+  data,
+}: {
+  title?: string;
+  data: WordCloudDatum[];
+}) => {
   const fontScale = useMemo(() => {
-    const values = wordCloudData.map((w) => w.value);
+    const values = data.map((word) => word.value);
     return scaleLog({
       domain: [Math.min(...values), Math.max(...values)],
       range: [18, 72], // Min and max font sizes
     });
-  }, []);
+  }, [data]);
 
   return (
     <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8">
@@ -527,7 +660,7 @@ const WordCloudChart = ({ title = "Top Topics (Preview)" }: { title?: string }) 
         <ParentSize>
           {({ width, height }) => (
             <VisxWordCloud
-              words={wordCloudData}
+              words={data}
               width={width}
               height={height}
               fontSize={(w) => fontScale(w.value)}
@@ -769,23 +902,23 @@ function App() {
             <div className="relative left-1/2 w-screen -translate-x-1/2">
               {/* BAR GRAPHS */}
               <IntroStickers />
-                <BarGraph title="Number of Videos" showIntervalTabs />
-                <span>Fun Fact: You watched 4000 videos on October 13, 2026, the most out of any day!</span>
-                <BarGraph title="Most Watched Channels" />
-                <span>Fun Fact: A total of 7 channels posted over 50% of the videos you've watched!</span>
+                <BarGraph title="Number of Videos" data={chartData} showIntervalTabs />
+                <span className="flex justify-center text-xl">Fun Fact: You watched 4000 videos on October 13, 2026, the most out of any day!</span>
+                <BarGraph title="Most Watched Channels" data={channelData} />
+                <span className="flex justify-center text-xl">Fun Fact: A total of 7 channels posted over 50% of the videos you've watched!</span>
               {/* PIE CHARTS */}
                 <div className="grid grid-cols-2">
-                  <PieGraph title="Time When Videos are Watched" />
-                  <PieGraph title="Length of Videos" />
-                  <PieGraph title="Video Publish Date Relative to Your Watch Date" />
-                  <PieGraph title="Videos by YouTube Category" />
+                  <PieGraph title="Time When Videos are Watched" data={pieData} />
+                  <PieGraph title="Length of Videos" data={videoLengthData} />
+                  <PieGraph title="Video Publish Date Relative to Your Watch Date" data={publishDateData} />
+                  <PieGraph title="Videos by YouTube Category" data={categoryPieData} />
                 </div>
               {/* LEADERBOARD CHARTS */} 
-                <LeaderboardChart title="Most Watched Videos" />
-                <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" />
+                <LeaderboardChart title="Most Watched Videos" data={mostWatchedVideos} />
+                <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={rawLeaderboardData} />
               {/* WORD CLOUD CHARTS */}
-                <WordCloudChart title="Your Video Titles" />
-                <WordCloudChart title="Your Video Topics" />
+                <WordCloudChart title="Your Video Titles" data={wordCloudData} />
+                <WordCloudChart title="Your Video Topics" data={videoTopicData} />
               </div>
             </section>
           )}
