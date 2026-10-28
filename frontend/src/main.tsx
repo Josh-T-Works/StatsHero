@@ -138,12 +138,12 @@ const BarGraph = ({
   const [activeInterval, setActiveInterval] = useState<VideoChartInterval>('By Day');
 
   return (
-    <div className="relative min-h-svh bg-white flex flex-col justify-center items-center">
-      <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
+    <div className="relative flex w-full flex-col items-center justify-center bg-white py-4">
+      <span className="mb-2 text-4xl font-medium text-slate-700">
         {title}
       </span>
       {showIntervalTabs && (
-        <div className="flex flex-wrap justify-center gap-2 px-6 my-4" role="group" aria-label="Video chart interval">
+        <div className="my-2 flex flex-wrap justify-center gap-2 px-6" role="group" aria-label="Video chart interval">
           {videoChartIntervals.map((interval) => {
             const isActive = activeInterval === interval;
 
@@ -165,7 +165,7 @@ const BarGraph = ({
           })}
         </div>
       )}
-      <div className="w-full max-w-7xl h-[500px] mx-auto my-auto bg-white p-6">
+      <div className="h-[420px] w-full max-w-7xl bg-white px-4 pb-2 pt-0">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
@@ -291,8 +291,8 @@ const PieGraph = ({
     setActiveIndex(index);
   };
   return (
-    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
-      <span className="absolute top-1 text-2xl font-medium text-slate-700 flex justify-center">
+    <div className="relative flex min-h-svh flex-col items-center justify-center bg-white px-2">
+      <span className="mb-2 text-center text-2xl font-medium text-slate-700">
         {title}
       </span>
       <ResponsiveContainer width="100%" height="100%">
@@ -307,7 +307,7 @@ const PieGraph = ({
             outerRadius="60%"
             dataKey="value"
             startAngle={90}
-            endAngle={-270}   
+            endAngle={-270}
             onMouseEnter={onPieEnter}
           />
         </PieChart>
@@ -664,9 +664,9 @@ const WordCloudChart = ({
               width={width}
               height={height}
               fontSize={(w) => fontScale(w.value)}
-              font="Inter, sans-serif"
-              padding={4}
-              spiral="archimedean"
+              font="Playfair Display, serif" //'Inter, sans-serif', 'Playfair Display, serif', 'Courier New, monospace', 'Comic Sans MS, sans-serif'
+              padding={10}
+              spiral="rectangular"
               rotate={0} // Keeps words horizontal
               random={() => 0.5} // Prevents shifting on re-renders
             >
@@ -903,11 +903,11 @@ function App() {
               {/* BAR GRAPHS */}
               <IntroStickers />
                 <BarGraph title="Number of Videos" data={chartData} showIntervalTabs />
-                <span className="flex justify-center text-xl">Fun Fact: You watched 4000 videos on October 13, 2026, the most out of any day!</span>
+                <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: You watched 4000 videos on October 13, 2026, the most out of any day!</span>
                 <BarGraph title="Most Watched Channels" data={channelData} />
-                <span className="flex justify-center text-xl">Fun Fact: A total of 7 channels posted over 50% of the videos you've watched!</span>
+                <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: A total of 7 channels posted over 50% of the videos you've watched!</span>
               {/* PIE CHARTS */}
-                <div className="grid grid-cols-2">
+                <div className="grid grid-cols-2 gap-2 md:gap-4">
                   <PieGraph title="Time When Videos are Watched" data={pieData} />
                   <PieGraph title="Length of Videos" data={videoLengthData} />
                   <PieGraph title="Video Publish Date Relative to Your Watch Date" data={publishDateData} />
