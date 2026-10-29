@@ -665,8 +665,8 @@ const WordCloudChart = ({
               height={height}
               fontSize={(w) => fontScale(w.value)}
               font="Playfair Display, serif" //'Inter, sans-serif', 'Playfair Display, serif', 'Courier New, monospace', 'Comic Sans MS, sans-serif'
-              padding={10}
-              spiral="rectangular"
+              padding={4}
+              spiral="archimedean"
               rotate={0} // Keeps words horizontal
               random={() => 0.5} // Prevents shifting on re-renders
             >
