@@ -6,81 +6,10 @@ import { scaleLog } from '@visx/scale'
 import { ParentSize } from '@visx/responsive'
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
+import loadWasmModule from './wasm/takeout_parser.js';
 import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
-
-
-const IntroStickers = () => {
-  // State for the interactive percentage text box
-  const [watchPercentage, setWatchPercentage] = useState<number | string>(100);
-
-  return (
-    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6">
-      <h2 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight">
-        Your results are ready!
-      </h2>
-      <h2 className="text-2xl">
-        At any time, press "Customize Filters" to change the data displayed. (Highly Recommended)
-      </h2>
-      
-      {/* Top Row: Total Videos and Total Channels */}
-      <div className="flex flex-wrap justify-center gap-6 w-full max-w-4xl">
-        {/* Total Videos Sticker */}
-        <div className="flex-1 min-w-[280px] bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-3xl p-8 shadow-sm flex flex-col items-center transform transition-all hover:-translate-y-1 hover:shadow-md">
-          <span className="text-blue-600 font-semibold uppercase tracking-wider text-sm mb-3">
-            Total Videos
-          </span>
-          <span className="text-6xl md:text-7xl font-extrabold text-blue-900">
-            12,345
-          </span>
-        </div>
-        
-        {/* Total Channels Sticker */}
-        <div className="flex-1 min-w-[280px] bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-3xl p-8 shadow-sm flex flex-col items-center transform transition-all hover:-translate-y-1 hover:shadow-md">
-          <span className="text-purple-600 font-semibold uppercase tracking-wider text-sm mb-3">
-            Total Channels
-          </span>
-          <span className="text-6xl md:text-7xl font-extrabold text-purple-900">
-            456
-          </span>
-        </div>
-      </div>
-
-      {/* Bottom Row: Total Hours and Watch Average */}
-      <div className="w-full max-w-4xl bg-gradient-to-br from-rose-50 to-rose-100 border border-rose-200 rounded-3xl p-10 shadow-sm flex flex-col items-center text-center transform transition-all hover:shadow-md">
-        <span className="text-rose-600 font-semibold uppercase tracking-wider text-sm mb-3">
-          Total Hours
-        </span>
-        <span className="text-7xl md:text-8xl font-extrabold text-rose-900 mb-10">
-          30,456
-        </span>
-        
-        {/* Interactive Average Bar */}
-        <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-inner w-full flex flex-col sm:flex-row items-center justify-center gap-4 text-xl font-medium text-slate-700">
-          <span>On average, I watch</span>
-          
-          {/* Interactive Text Box */}
-          <div className="relative flex items-center">
-            <input 
-              type="number" 
-              value={watchPercentage}
-              onChange={(e) => setWatchPercentage(e.target.value)}
-              className="w-24 h-14 px-2 text-center text-3xl font-bold text-rose-600 bg-white border-2 border-rose-300 rounded-xl shadow-sm focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/20 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              min="0"
-              max="100"
-            />
-            <span className="absolute right-3 text-2xl font-bold text-rose-400 pointer-events-none">
-              %
-            </span>
-          </div>
-          
-          <span>of the videos I click on.</span>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 {/* Bar Graph Data & Component */}
 const chartData = [
@@ -739,6 +668,13 @@ const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
   return { from, to };
 };
 
+interface YouTubeActivity {
+  title?: string;
+  titleUrl?: string;
+  time?: string;
+  channelName?: string;
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -753,6 +689,8 @@ function App() {
   const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data')
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
   const settingsCloseRef = useRef<HTMLButtonElement>(null)
+  const [parsedData, setParsedData] = useState<YouTubeActivity[]>([]);
+  const [isParsing, setIsParsing] = useState(false);
 
   // Help Use Effects
   useEffect(() => {
@@ -809,6 +747,119 @@ function App() {
     setIsSettingsOpen(false)
     settingsButtonRef.current?.focus()
   }
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsParsing(true);
+
+    try {
+      const WasmModule = await loadWasmModule();
+      
+      // 1. Read file as raw binary data
+      const arrayBuffer = await file.arrayBuffer();
+      const uint8Array = new Uint8Array(arrayBuffer);
+      const byteLength = uint8Array.length;
+
+      // 2. Allocate memory inside the WebAssembly heap
+      // SIMD parsers require a few extra bytes of padding at the end of a buffer
+      const padding = 64; 
+      const wasmBufferPtr = WasmModule._malloc(byteLength + padding);
+
+      // 3. Copy the file data directly into Wasm memory
+      WasmModule.HEAPU8.set(uint8Array, wasmBufferPtr);
+      
+      // Zero out the padding area to prevent SIMD overflow errors
+      WasmModule.HEAPU8.fill(0, wasmBufferPtr + byteLength, wasmBufferPtr + byteLength + padding);
+
+      // 4. Call the C++ function! It returns our perfectly typed JavaScript array
+      const extractedData: YouTubeActivity[] = WasmModule.parseTakeout(wasmBufferPtr, byteLength);
+
+      // 5. CRITICAL: Free the Wasm memory so the browser doesn't crash
+      WasmModule._free(wasmBufferPtr);
+
+      setParsedData(extractedData);
+      console.log(`Successfully parsed ${extractedData.length} non-ad videos.`);
+      
+    } catch (error) {
+      console.error("Error parsing file:", error);
+    } finally {
+      setIsParsing(false);
+    }
+  };
+
+  const IntroStickers = () => {
+  // State for the interactive percentage text box
+  const [watchPercentage, setWatchPercentage] = useState<number | string>(100);
+
+  return (
+    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6">
+      <h2 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight">
+        Your results are ready!
+      </h2>
+      <h2 className="text-2xl">
+        At any time, press "Customize Filters" to change the data displayed. (Highly Recommended)
+      </h2>
+      
+      {/* Top Row: Total Videos and Total Channels */}
+      <div className="flex flex-wrap justify-center gap-6 w-full max-w-4xl">
+        {/* Total Videos Sticker */}
+        <div className="flex-1 min-w-[280px] bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-3xl p-8 shadow-sm flex flex-col items-center transform transition-all hover:-translate-y-1 hover:shadow-md">
+          <span className="text-blue-600 font-semibold uppercase tracking-wider text-sm mb-3">
+            Total Videos
+          </span>
+          <span className="text-6xl md:text-7xl font-extrabold text-blue-900">
+            {parsedData.length}
+          </span>
+        </div>
+        
+        {/* Total Channels Sticker */}
+        <div className="flex-1 min-w-[280px] bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-3xl p-8 shadow-sm flex flex-col items-center transform transition-all hover:-translate-y-1 hover:shadow-md">
+          <span className="text-purple-600 font-semibold uppercase tracking-wider text-sm mb-3">
+            Total Channels
+          </span>
+          <span className="text-6xl md:text-7xl font-extrabold text-purple-900">
+            456
+          </span>
+        </div>
+      </div>
+
+      {/* Bottom Row: Total Hours and Watch Average */}
+      <div className="w-full max-w-4xl bg-gradient-to-br from-rose-50 to-rose-100 border border-rose-200 rounded-3xl p-10 shadow-sm flex flex-col items-center text-center transform transition-all hover:shadow-md">
+        <span className="text-rose-600 font-semibold uppercase tracking-wider text-sm mb-3">
+          Total Hours
+        </span>
+        <span className="text-7xl md:text-8xl font-extrabold text-rose-900 mb-10">
+          30,456
+        </span>
+        
+        {/* Interactive Average Bar */}
+        <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-inner w-full flex flex-col sm:flex-row items-center justify-center gap-4 text-xl font-medium text-slate-700">
+          <span>On average, I watch</span>
+          
+          {/* Interactive Text Box */}
+          <div className="relative flex items-center">
+            <input 
+              type="number" 
+              value={watchPercentage}
+              onChange={(e) => setWatchPercentage(e.target.value)}
+              className="w-24 h-14 px-2 text-center text-3xl font-bold text-rose-600 bg-white border-2 border-rose-300 rounded-xl shadow-sm focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/20 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              min="0"
+              max="100"
+            />
+            <span className="absolute right-3 text-2xl font-bold text-rose-400 pointer-events-none">
+              %
+            </span>
+          </div>
+          
+          <span>of the videos I click on.</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 
   return (
     <>
@@ -882,14 +933,20 @@ function App() {
               type="file"
               accept=".json"
               className="sr-only"
-              onChange={(event) => setSelectedFilename(event.target.files?.[0]?.name ?? 'No file selected')}
+              onChange={(event) => {
+                setSelectedFilename(event.target.files?.[0]?.name ?? 'No file selected');
+                handleFileUpload(event);
+              }}
             />
+            {isParsing && <p>Parsing gigabytes of data...</p>}
+            {parsedData.length > 0 && (<p>Found {parsedData.length} videos. (Latest: {parsedData[0].title})</p>
+      )}
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
 
 
           {/* RESULTS PAGE */}
-          {selectedFilename != 'MyActivity.json' && (
+          {selectedFilename === 'MyActivity.json' && (
             <section aria-label="Results layout preview" className="mt-12">  
             <button
               ref={settingsButtonRef}
@@ -925,7 +982,7 @@ function App() {
         </main>
       </div>
 
-      // Help Pop-Up
+      {/* Help Pop-Up */}
       <div className={`fixed inset-0 z-50 ${isHelpOpen ? '' : 'hidden'}`}>
         <div className="absolute inset-0 bg-black/40" onClick={closeHelpModal}></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
