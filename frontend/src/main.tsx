@@ -150,14 +150,6 @@ const PieGraph = ({
   );
 };
 
-const rawLeaderboardData = [
-  { label: 'Kurzgesagt', value: 420 },
-  { label: 'MrBeast', value: 1150 },
-  { label: 'Fireship', value: 640 },
-  { label: 'Marques Brownlee', value: 1420 },
-  { label: 'Veritasium', value: 890 },
-];
-
 type LeaderboardDatum = { label: string; value: number };
 
 const LeaderboardChart = ({
@@ -221,108 +213,48 @@ const LeaderboardChart = ({
 };
 
 {/* Word Cloud Data & Component */}
-const wordCloudData = [
-  { text: 'React', value: 485 },
-  { text: 'Elden Ring', value: 460 },
-  { text: 'Podcast', value: 420 },
-  { text: 'TypeScript', value: 390 },
-  { text: 'Gaming', value: 380 },
-  { text: 'JavaScript', value: 350 },
-  { text: 'Tailwind CSS', value: 340 },
-  { text: 'Lofi Hip Hop', value: 325 },
-  { text: 'Tutorial', value: 310 },
-  { text: 'Next.js', value: 295 },
-  { text: 'Minecraft', value: 280 },
-  { text: 'Vite', value: 275 },
-  { text: 'Python', value: 260 },
-  { text: 'Web Development', value: 250 },
-  { text: 'Speedrun', value: 245 },
-  { text: 'AI', value: 235 },
-  { text: 'ChatGPT', value: 225 },
-  { text: 'Review', value: 220 },
-  { text: 'Unboxing', value: 210 },
-  { text: 'Tech News', value: 205 },
-  { text: 'Valorant', value: 200 },
-  { text: 'CSS', value: 195 },
-  { text: 'Machine Learning', value: 190 },
-  { text: 'Software Engineering', value: 185 },
-  { text: 'Vlog', value: 180 },
-  { text: 'Fitness', value: 175 },
-  { text: 'Workout', value: 170 },
-  { text: 'Cooking', value: 165 },
-  { text: 'React Native', value: 160 },
-  { text: 'Node.js', value: 155 },
-  { text: 'Documentary', value: 150 },
-  { text: 'Cyberpunk 2077', value: 145 },
-  { text: 'Baldur\'s Gate 3', value: 142 },
-  { text: 'Frontend', value: 138 },
-  { text: 'Backend', value: 135 },
-  { text: 'Docker', value: 130 },
-  { text: 'Linux', value: 125 },
-  { text: 'Hardware', value: 120 },
-  { text: 'PC Build', value: 118 },
-  { text: 'Zelda', value: 115 },
-  { text: 'Nintendo', value: 112 },
-  { text: 'PlayStation', value: 110 },
-  { text: 'Xbox', value: 108 },
-  { text: 'Chess', value: 105 },
-  { text: 'Music Video', value: 102 },
-  { text: 'Live Stream', value: 100 },
-  { text: 'Highlights', value: 98 },
-  { text: 'Esports', value: 96 },
-  { text: 'Comedy', value: 94 },
-  { text: 'Standup', value: 92 },
-  { text: 'AWS', value: 90 },
-  { text: 'Git', value: 88 },
-  { text: 'GitHub', value: 86 },
-  { text: 'VS Code', value: 84 },
-  { text: 'UI/UX', value: 82 },
-  { text: 'Design', value: 80 },
-  { text: 'Figma', value: 78 },
-  { text: 'Photography', value: 76 },
-  { text: 'Video Editing', value: 74 },
-  { text: 'Premiere Pro', value: 72 },
-  { text: 'Cinematography', value: 70 },
-  { text: 'Finance', value: 68 },
-  { text: 'Investing', value: 66 },
-  { text: 'Crypto', value: 64 },
-  { text: 'Bitcoin', value: 62 },
-  { text: 'Productivity', value: 60 },
-  { text: 'Study Music', value: 58 },
-  { text: 'Space', value: 56 },
-  { text: 'Science', value: 54 },
-  { text: 'Physics', value: 52 },
-  { text: 'History', value: 50 },
-  { text: 'True Crime', value: 49 },
-  { text: 'Mystery', value: 48 },
-  { text: 'Movie Review', value: 47 },
-  { text: 'Trailer', value: 46 },
-  { text: 'Anime', value: 45 },
-  { text: 'Manga', value: 44 },
-  { text: 'Travel', value: 43 },
-  { text: 'Japan', value: 42 },
-  { text: 'Street Food', value: 41 },
-  { text: 'Baking', value: 40 },
-  { text: 'Recipe', value: 39 },
-  { text: 'Coffee', value: 38 },
-  { text: 'Espresso', value: 37 },
-  { text: 'Mechanical Keyboards', value: 36 },
-  { text: 'Desk Setup', value: 35 },
-  { text: 'Smart Home', value: 34 },
-  { text: 'Apple', value: 33 },
-  { text: 'Android', value: 32 },
-  { text: 'Gadgets', value: 31 },
-  { text: 'Cars', value: 30 },
-  { text: 'Formula 1', value: 29 },
-  { text: 'Basketball', value: 28 },
-  { text: 'NBA', value: 27 },
-  { text: 'Football', value: 26 },
-  { text: 'Soccer', value: 25 },
-  { text: 'Martial Arts', value: 24 },
-  { text: 'UFC', value: 23 },
-  { text: 'DIY', value: 22 },
-  { text: 'Woodworking', value: 20 },
-];
+const TITLE_STOP_WORDS = new Set([
+  // Articles & Determiners
+  'a', 'an', 'the', 'this', 'that', 'these', 'those', 'each', 'every', 'all', 'both', 
+  'some', 'any', 'few', 'more', 'most', 'other', 'another', 'such', 'no', 'nor',
+
+  // Conjunctions & Prepositions
+  'and', 'or', 'but', 'if', 'because', 'as', 'until', 'while', 'of', 'at', 'by', 'for', 
+  'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after', 
+  'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 
+  'again', 'further', 'then', 'once', 'so', 'than', 'too', 'very',
+
+  // Pronouns
+  'i', 'me', 'my', 'myself', 'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 
+  'yourself', 'yourselves', 'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 
+  'it', 'its', 'itself', 'they', 'them', 'their', 'theirs', 'themselves', 'what', 'which', 
+  'who', 'whom', 'whose',
+
+  // Verbs & Auxiliaries
+  'am', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 
+  'do', 'does', 'did', 'doing', 'would', 'should', 'could', 'ought', 'can', 'will', 'shall',
+  'may', 'might', 'must',
+
+  // Contractions (normalized without apostrophes)
+  'im', 'youre', 'hes', 'shes', 'its', 'were', 'theyre', 'ive', 'youve', 'weve', 'theyve',
+  'id', 'youd', 'hed', 'shed', 'wed', 'theyd', 'ill', 'youll', 'hell', 'shell', 'well', 'theyll',
+  'isnt', 'arent', 'wasnt', 'werent', 'hasnt', 'havent', 'hadnt', 'doesnt', 'dont', 'didnt', 
+  'wont', 'wouldnt', 'shant', 'shouldnt', 'cant', 'cannot', 'couldnt', 'mustnt', 'lets', 'thats', 
+  'whos', 'whats', 'heres', 'theres', 'whens', 'wheres', 'whys', 'hows',
+
+  // Common qualifiers & conversational filler
+  'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 'really', 'even', 
+  'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 'making',
+  'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
+  'taken', 'come', 'came', 'say', 'said', 'like', 'good', 'bad', 'new', 'one', 'two',
+
+  // YouTube title noise & metadata artifacts
+  'video', 'videos', 'official', 'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 
+  'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
+  'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
+  'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
+  'watch', 'watched', 'deleted', 'removed'
+]);
 
 const videoTopicData = [
   { text: 'How To', value: 495 },
@@ -468,9 +400,15 @@ const WordCloudChart = ({
   data: WordCloudDatum[];
 }) => {
   const fontScale = useMemo(() => {
+    if (!data || data.length === 0) return () => 24;
     const values = data.map((word) => word.value);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    if (min === max || !isFinite(min) || !isFinite(max)) {
+      return () => 36;
+    }
     return scaleLog({
-      domain: [Math.min(...values), Math.max(...values)],
+      domain: [min, max],
       range: [18, 72], // Min and max font sizes
     });
   }, [data]);
@@ -1028,6 +966,182 @@ const topVideosData = useMemo(() => {
     }));
 }, [parsedData]);
 
+const longestBingeData = useMemo(() => {
+  if (!parsedData || parsedData.length === 0) return [];
+
+  // Map<ChannelName, maxStreak>
+  const channelStreaks = new Map<string, number>();
+
+  let currentChannel: string | null = null;
+  let currentStreak = 0;
+
+  for (let i = 0; i < parsedData.length; i++) {
+    const video = parsedData[i];
+
+    // 1. Identify and skip ads without breaking the streak
+    const isAd = 
+      !video.channelName ||
+      video.channelName === "Unknown Channel" ||
+      video.channelName.trim() === "" ||
+      video.title === "Watched an ad" ||
+      video.title?.startsWith("Watched an ad") ||
+      video.titleUrl?.includes("googleads") ||
+      video.titleUrl?.includes("doubleclick") ||
+      video.titleUrl?.includes("/pagead/");
+
+    if (isAd) {
+      continue; // Ads should not break the streak
+    }
+
+    const channelName = video.channelName;
+
+    // 2. Track consecutive videos on the same channel
+    if (channelName === currentChannel) {
+      currentStreak += 1;
+    } else {
+      // Channel switched: record streak for previous channel
+      if (currentChannel && currentStreak > 0) {
+        channelStreaks.set(
+          currentChannel, 
+          Math.max(channelStreaks.get(currentChannel) || 0, currentStreak)
+        );
+      }
+      currentChannel = channelName;
+      currentStreak = 1;
+    }
+  }
+
+  // 3. Finalize the last active streak
+  if (currentChannel && currentStreak > 0) {
+    channelStreaks.set(
+      currentChannel, 
+      Math.max(channelStreaks.get(currentChannel) || 0, currentStreak)
+    );
+  }
+
+  // 4. Sort, slice to top 10, and format for the leaderboard chart
+  return Array.from(channelStreaks.entries())
+    .sort((a, b) => b[1] - a[1]) 
+    .slice(0, 10)
+    .map(([channel, streak]) => ({
+      label: channel,
+      value: streak,
+    }));
+}, [parsedData]);
+
+const titleWordCloudData = useMemo(() => {
+  if (!parsedData || parsedData.length === 0) return [];
+
+  // Map<cleanLowerWordOrPhrase, { count: number, casingCounts: Map<string, number> }>
+  const wordMap = new Map<string, { count: number; casingCounts: Map<string, number> }>();
+
+  // Word extraction regex: match alphanumeric terms, allowing internal hyphens or dots
+  const tokenRegex = /[a-zA-Z0-9]+(?:['’.-][a-zA-Z0-9]+)*/g;
+
+  for (let i = 0; i < parsedData.length; i++) {
+    const video = parsedData[i];
+    if (!video.title) continue;
+
+    // 1. Clean the title and filter out non-video / noisy entries
+    let cleanTitle = video.title;
+    if (cleanTitle.startsWith("Watched ")) {
+      cleanTitle = cleanTitle.substring(8);
+    } else {
+      continue;
+    }
+
+    if (
+      cleanTitle === "a video that has been removed" ||
+      cleanTitle === "Deleted video" ||
+      cleanTitle === "an ad" ||
+      cleanTitle.startsWith("http://") ||
+      cleanTitle.startsWith("https://")
+    ) {
+      continue;
+    }
+
+    // 2. Extract tokens from the title
+    const tokens = cleanTitle.match(tokenRegex);
+    if (!tokens) continue;
+
+    const seenInTitle = new Set<string>();
+
+    // Helper function to handle casing logic and keyword stuffing prevention
+    const recordPhrase = (cleanKey: string, originalCasing: string) => {
+      if (seenInTitle.has(cleanKey)) return;
+      seenInTitle.add(cleanKey);
+
+      const existing = wordMap.get(cleanKey);
+      if (existing) {
+        existing.count += 1;
+        existing.casingCounts.set(originalCasing, (existing.casingCounts.get(originalCasing) || 0) + 1);
+      } else {
+        const casingCounts = new Map<string, number>();
+        casingCounts.set(originalCasing, 1);
+        wordMap.set(cleanKey, { count: 1, casingCounts });
+      }
+    };
+
+    // 3. Pre-process tokens to determine validity (filters out stop words and numbers)
+    const processedTokens = tokens.map(token => {
+      const lower = token.toLowerCase();
+      const cleanLower = lower.replace(/['’]/g, '');
+      const isValid = 
+        cleanLower.length >= 2 && 
+        !/^\d+$/.test(cleanLower) && 
+        !TITLE_STOP_WORDS.has(cleanLower);
+        
+      return { original: token, cleanLower, isValid };
+    });
+
+  // 4. ONLY Extract Bigrams (two-word phrases)
+      // We stop the loop one item early because we are always looking ahead by 1
+    for (let j = 0; j < processedTokens.length - 1; j++) {
+      const current = processedTokens[j];
+      const next = processedTokens[j + 1];
+      
+      // If BOTH the current word and the next word are valid non-stop-words, combine them
+      if (current.isValid && next.isValid) {
+        const bigramLower = `${current.cleanLower} ${next.cleanLower}`;
+        const bigramOriginal = `${current.original} ${next.original}`;
+        recordPhrase(bigramLower, bigramOriginal);
+      }
+    }
+  }
+
+  // 5. Sort descending by frequency and limit to top 100
+  const sortedWords = Array.from(wordMap.entries())
+    .sort((a, b) => b[1].count - a[1].count)
+    .slice(0, 100);
+
+  // 6. Format display text preserving the most frequent authentic casing
+  return sortedWords.map(([cleanLower, stats]) => {
+    let bestCasing = cleanLower;
+    let maxCasingCount = 0;
+
+    for (const [casing, count] of stats.casingCounts.entries()) {
+      if (count > maxCasingCount) {
+        maxCasingCount = count;
+        bestCasing = casing;
+      }
+    }
+
+    // Capitalize the first letter of each word if the phrase was only seen in lowercase
+    let formattedText = bestCasing;
+    if (bestCasing === bestCasing.toLowerCase()) {
+      formattedText = bestCasing
+        .split(' ')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+    }
+
+    return {
+      text: formattedText,
+      value: stats.count,
+    };
+  });
+}, [parsedData]);
+
   const IntroStickers = () => {
   // State for the interactive percentage text box
   const [watchPercentage, setWatchPercentage] = useState<number | string>(100);
@@ -1211,9 +1325,9 @@ const topVideosData = useMemo(() => {
                 </div>
               {/* LEADERBOARD CHARTS */} 
                 <LeaderboardChart title="Most Watched Videos" data={topVideosData} />
-                <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={rawLeaderboardData} />
+                <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={longestBingeData} />
               {/* WORD CLOUD CHARTS */}
-                <WordCloudChart title="Your Video Titles" data={wordCloudData} />
+                <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
                 <WordCloudChart title="Your Video Topics" data={videoTopicData} />
               </div>
             </section>
