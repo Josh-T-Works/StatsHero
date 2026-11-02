@@ -11,26 +11,6 @@ import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
 
-{/* Bar Graph Data & Component */}
-const chartData = [
-  { label: '10/11/26', x: 1890},
-  { label: '10/12/26', x: 2390},
-  { label: '10/13/26', x: 4000},
-  { label: '10/14/26', x: 3000},
-  { label: '10/15/26', x: 2000},
-  { label: '10/16/26', x: 2780},
-  { label: '10/17/26', x: 890},
-  { label: '10/18/26', x: 2390},
-  { label: '10/19/26', x: 2000},
-  { label: '10/20/26', x: 30},
-  { label: '10/21/26', x: 200},
-  { label: '10/22/26', x: 270},
-  { label: '10/23/26', x: 190},
-  { label: '10/24/26', x: 390},
-  { label: '10/25/26', x: 400},
-  { label: '10/26/26', x: 300},
-];
-
 type BarGraphDatum = { label: string; x: number };
 
 const channelData = [
@@ -50,81 +30,6 @@ const channelData = [
   { label: 'Jubilee', x: 390},
   { label: 'CBS News', x: 400},
   { label: 'Ryley', x: 300},
-];
-
-const videoChartIntervals = ['By Day', 'By Week', 'By Month', 'By Year'] as const;
-type VideoChartInterval = (typeof videoChartIntervals)[number];
-
-const BarGraph = ({
-  title = "",
-  data,
-  showIntervalTabs = false,
-}: {
-  title?: string;
-  data: BarGraphDatum[];
-  showIntervalTabs?: boolean;
-}) => {
-  const [activeInterval, setActiveInterval] = useState<VideoChartInterval>('By Day');
-
-  return (
-    <div className="relative flex w-full flex-col items-center justify-center bg-white py-4">
-      <span className="mb-2 text-4xl font-medium text-slate-700">
-        {title}
-      </span>
-      {showIntervalTabs && (
-        <div className="my-2 flex flex-wrap justify-center gap-2 px-6" role="group" aria-label="Video chart interval">
-          {videoChartIntervals.map((interval) => {
-            const isActive = activeInterval === interval;
-
-            return (
-              <button
-                key={interval}
-                type="button"
-                aria-pressed={isActive}
-                className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-blue-500 bg-transparent text-blue-600 hover:bg-blue-50'
-                }`}
-                onClick={() => setActiveInterval(interval)}
-              >
-                {interval}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <div className="h-[420px] w-full max-w-7xl bg-white px-4 pb-2 pt-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={data}
-            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-            <XAxis dataKey="label" tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
-            <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
-            <Tooltip 
-              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-            />
-            <Legend wrapperStyle={{ paddingTop: '20px' }}/>
-            <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-};
-
-{/* Pie Chart Data & Component */}
-const pieData = [
-  { name: '12:00am - 3:00am', value: 400, fill: '#111827' }, // Deep Night (Very dark blue/gray)
-  { name: '3:00am - 6:00am',  value: 300, fill: '#3b0764' }, // Pre-Dawn/Twilight (Deep purple)
-  { name: '6:00am - 9:00am',  value: 100, fill: '#f97316' }, // Sunrise (Vibrant orange)
-  { name: '9:00am - 12:00pm', value: 200, fill: '#7dd3fc' }, // Morning (Soft light sky blue)
-  { name: '12:00pm - 3:00pm', value: 350, fill: '#0ea5e9' }, // Midday (Bright clear sky blue)
-  { name: '3:00pm - 6:00pm',  value: 250, fill: '#fbbf24' }, // Golden Hour (Warm amber/yellow)
-  { name: '6:00pm - 9:00pm',  value: 450, fill: '#be185d' }, // Sunset/Dusk (Deep pinkish-red)
-  { name: '9:00pm - 12:00am', value: 500, fill: '#1e1e3f' }, // Night (Dark indigo)
 ];
 
 const videoLengthData = [
@@ -244,15 +149,6 @@ const PieGraph = ({
     </div>
   );
 };
-
-{/* Leaderboard Data & Component */}
-const mostWatchedVideos = [
-  { label: 'me at the zoo', value: 420 },
-  { label: 'MrBeast challenge', value: 1150 },
-  { label: 'my music mix', value: 640 },
-  { label: 'ROCKET LEAGUE #1 MOMENT', value: 1420 },
-  { label: 'Lets go Justin!', value: 890 },
-];
 
 const rawLeaderboardData = [
   { label: 'Kurzgesagt', value: 420 },
@@ -789,6 +685,349 @@ function App() {
     }
   };
 
+  const uniqueChannels = new Set<string>();
+  for (const video of parsedData) {
+    if (video.channelName) {
+      uniqueChannels.add(video.channelName);
+    }
+  }
+
+const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
+type TimeFilter = 'By Day' | 'By Week' | 'By Month' | 'By Year';
+const [timeFilter, setTimeFilter] = useState<TimeFilter>('By Day');
+
+const chartData = useMemo(() => {
+  if (!parsedData || parsedData.length === 0) return [];
+
+  // 1. Group using raw numbers (timestamp) instead of formatted strings
+  const groupedData = new Map<number, number>(); // Map<Timestamp, Count>
+
+  // Use a standard for-loop (slightly faster than .forEach for massive arrays)
+  for (let i = 0; i < parsedData.length; i++) {
+    const video = parsedData[i];
+    if (!video.time) continue;
+
+    // Date.parse is highly optimized in JS engines
+    const ms = Date.parse(video.time);
+    if (isNaN(ms)) continue;
+
+    const d = new Date(ms);
+    let bucketTime = 0;
+
+    // We only calculate the raw start time of the interval
+    switch (timeFilter) {
+      case 'By Day':
+        bucketTime = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        break;
+      case 'By Week':
+        const dayOfWeek = d.getDay();
+        bucketTime = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dayOfWeek).getTime();
+        break;
+      case 'By Month':
+        bucketTime = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+        break;
+      case 'By Year':
+        bucketTime = new Date(d.getFullYear(), 0, 1).getTime();
+        break;
+    }
+
+    // Increment the counter for this raw timestamp
+    groupedData.set(bucketTime, (groupedData.get(bucketTime) || 0) + 1);
+  }
+
+  // 2. Sort the raw buckets and slice down to 16 BEFORE formatting
+  const sortedBuckets = Array.from(groupedData.entries())
+    .sort((a, b) => a[0] - b[0]) // Sort by raw timestamp
+    .slice(-16);                 // Grab the final 16
+
+  // 3. HEAVY FORMATTING (This now runs exactly 16 times instead of 100,000+ times)
+  return sortedBuckets.map(([timestamp, count]) => {
+    const date = new Date(timestamp);
+    let label = '';
+
+    switch (timeFilter) {
+      case 'By Day':
+        label = date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
+        break;
+      case 'By Week':
+        label = `Week of ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        break;
+      case 'By Month':
+        label = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        break;
+      case 'By Year':
+        label = date.getFullYear().toString();
+        break;
+    }
+
+    return { label, x: count };
+  });
+}, [parsedData, timeFilter]);
+
+const highestWatchDay = useMemo(() => {
+  if (!parsedData || parsedData.length === 0) return null;
+
+  const dailyCounts = new Map<number, number>();
+  
+  // Keep track of the "high score" while we loop so we don't have to search for it later
+  let maxCount = 0;
+  let maxTimestamp = 0;
+
+  for (let i = 0; i < parsedData.length; i++) {
+    const video = parsedData[i];
+    if (!video.time) continue;
+
+    const ms = Date.parse(video.time);
+    if (isNaN(ms)) continue;
+
+    const d = new Date(ms);
+    // Snap to the exact start of the day
+    const bucketTime = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    
+    // Increment this specific day
+    const currentCount = (dailyCounts.get(bucketTime) || 0) + 1;
+    dailyCounts.set(bucketTime, currentCount);
+
+    // If this day just beat the high score, update our record holder
+    if (currentCount > maxCount) {
+      maxCount = currentCount;
+      maxTimestamp = bucketTime;
+    }
+  }
+
+  if (maxCount === 0) return null;
+
+  // We only run the heavy text formatter ONCE on the single winning date
+  const winningDate = new Date(maxTimestamp);
+  const formattedDate = winningDate.toLocaleDateString('en-US', { 
+    month: 'long', 
+    day: 'numeric', 
+    year: 'numeric' 
+  });
+
+  return { count: maxCount, date: formattedDate };
+}, [parsedData]); // Notice timeFilter is NOT in this array, so changing tabs won't recalculate it!
+
+const channelMetrics = useMemo(() => {
+  if (!parsedData || parsedData.length === 0) {
+    return { chartData: [], fiftyPercent: 0 };
+  }
+
+  const channelCounts = new Map<string, number>();
+  let totalVideosWithChannels = 0;
+
+  // 1. Group by channel and keep a running total of all valid videos
+  for (let i = 0; i < parsedData.length; i++) {
+    const video = parsedData[i];
+    if (!video.channelName) continue; 
+
+    channelCounts.set(
+      video.channelName, 
+      (channelCounts.get(video.channelName) || 0) + 1
+    );
+    totalVideosWithChannels++;
+  }
+
+  // 2. Sort all channels descending (Greatest to least)
+  const sortedChannels = Array.from(channelCounts.entries())
+    .sort((a, b) => b[1] - a[1]); 
+
+  // 3. Find how many channels it takes to reach 50% of total views
+  const fiftyPercentThreshold = totalVideosWithChannels / 2;
+  let runningSum = 0;
+  let fiftyPercent = 0;
+
+  for (let i = 0; i < sortedChannels.length; i++) {
+    runningSum += sortedChannels[i][1];
+    fiftyPercent++;
+    
+    if (runningSum >= fiftyPercentThreshold) {
+      break; // We hit the 50% mark, stop counting
+    }
+  }
+
+  // 4. Slice the top 16 for the chart and format them
+  const chartData = sortedChannels
+    .slice(0, 16)
+    .map(([channelName, count]) => ({
+      label: channelName,
+      x: count,
+    }));
+
+  // Return both pieces of data inside a single object
+  return { chartData, fiftyPercent };
+}, [parsedData]);
+
+const BarGraph = ({
+  title = "",
+  data,
+  showIntervalTabs = false,
+}: {
+  title?: string;
+  data: BarGraphDatum[];
+  showIntervalTabs?: boolean;
+}) => {
+  return (
+    <div className="relative flex w-full flex-col items-center justify-center bg-white py-4">
+      <span className="mb-2 text-4xl font-medium text-slate-700">
+        {title}
+      </span>
+      {showIntervalTabs && (
+        <div className="my-2 flex flex-wrap justify-center gap-2 px-6" role="group" aria-label="Video chart interval">
+          {intervals.map((interval) => {
+            const isActive = timeFilter === interval;
+
+            return (
+              <button
+                key={interval}
+                type="button"
+                aria-pressed={isActive}
+                className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-blue-500 bg-transparent text-blue-600 hover:bg-blue-50'
+                }`}
+                onClick={() => setTimeFilter(interval)}
+              >
+                {interval}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="h-[420px] w-full max-w-7xl bg-white px-4 pb-2 pt-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data}
+            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <XAxis dataKey="label" tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
+            <Tooltip 
+              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            />
+            <Legend wrapperStyle={{ paddingTop: '20px' }}/>
+            <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+const pieTimeData = useMemo(() => {
+  // 1. Define your static template with all the colors and labels
+  const timeSlots = [
+    { name: '12:00am - 3:00am', fill: '#111827', value: 0 }, // Index 0
+    { name: '3:00am - 6:00am',  fill: '#3b0764', value: 0 }, // Index 1
+    { name: '6:00am - 9:00am',  fill: '#f97316', value: 0 }, // Index 2
+    { name: '9:00am - 12:00pm', fill: '#7dd3fc', value: 0 }, // Index 3
+    { name: '12:00pm - 3:00pm', fill: '#0ea5e9', value: 0 }, // Index 4
+    { name: '3:00pm - 6:00pm',  fill: '#fbbf24', value: 0 }, // Index 5
+    { name: '6:00pm - 9:00pm',  fill: '#be185d', value: 0 }, // Index 6
+    { name: '9:00pm - 12:00am', fill: '#1e1e3f', value: 0 }, // Index 7
+  ];
+
+  if (!parsedData || parsedData.length === 0) return timeSlots;
+
+  // 2. Loop through the raw data once
+  for (let i = 0; i < parsedData.length; i++) {
+    const video = parsedData[i];
+    if (!video.time) continue;
+
+    const ms = Date.parse(video.time);
+    if (isNaN(ms)) continue;
+
+    // Get the hour (returns a number from 0 to 23 in the user's local timezone)
+    const hour = new Date(ms).getHours(); 
+
+    // Math trick: Divide by 3 and round down to get the exact array index (0-7)
+    const bucketIndex = Math.floor(hour / 3);
+
+    // Increment the value for that specific time block
+    timeSlots[bucketIndex].value += 1;
+  }
+
+  // Filter out any blocks with 0 views so the pie chart doesn't render empty slivers
+  return timeSlots.filter(slot => slot.value > 0);
+}, [parsedData]);
+
+const topVideosData = useMemo(() => {
+  if (!parsedData || parsedData.length === 0) return [];
+
+  // Map<VideoID, { count, title, channel }>
+  const videoCounts = new Map<string, { count: number; title: string; channel: string }>();
+
+  for (let i = 0; i < parsedData.length; i++) {
+    const video = parsedData[i];
+    
+    if (!video.title || !video.titleUrl) continue;
+
+    // 1. Clean the title
+    let cleanTitle = video.title;
+    if (cleanTitle.startsWith("Watched ")) {
+      cleanTitle = cleanTitle.substring(8);
+    } else {
+      continue;
+    }
+
+    // 2. Filter out noisy data
+    if (
+      cleanTitle === "a video that has been removed" || 
+      cleanTitle === "Deleted video" ||
+      cleanTitle.startsWith("http://") || 
+      cleanTitle.startsWith("https://")
+    ) {
+      continue;
+    }
+
+    // 3. Extract the clean Video ID
+    let videoId = video.titleUrl;
+    const vIndex = video.titleUrl.indexOf('v=');
+    
+    if (vIndex !== -1) {
+      // Grabs the ID and stops if it hits an '&' (like &t=5s)
+      const end = video.titleUrl.indexOf('&', vIndex);
+      videoId = end !== -1 
+        ? video.titleUrl.substring(vIndex + 2, end) 
+        : video.titleUrl.substring(vIndex + 2);
+    } else if (video.titleUrl.includes('/shorts/')) {
+      // Handles YouTube Shorts formatting
+      const shortsIndex = video.titleUrl.indexOf('/shorts/') + 8;
+      const end = video.titleUrl.indexOf('?', shortsIndex);
+      videoId = end !== -1 
+        ? video.titleUrl.substring(shortsIndex, end) 
+        : video.titleUrl.substring(shortsIndex);
+    }
+
+    const channelName = video.channelName || "Unknown Channel";
+
+    // 4. Group by the exact Video ID
+    const existing = videoCounts.get(videoId);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      videoCounts.set(videoId, { 
+        count: 1, 
+        title: cleanTitle, 
+        channel: channelName 
+      });
+    }
+  }
+
+  // 5. Sort, slice, and reconstruct a perfectly clean URL for the UI
+  return Array.from(videoCounts.entries())
+    .sort((a, b) => b[1].count - a[1].count) 
+    .slice(0, 10)
+    .map(([id, data]) => ({
+      label: data.title,
+      channel: data.channel,
+      value: data.count,
+      url: `https://www.youtube.com/watch?v=${id}`, // Creates a pristine, clickable link
+    }));
+}, [parsedData]);
+
   const IntroStickers = () => {
   // State for the interactive percentage text box
   const [watchPercentage, setWatchPercentage] = useState<number | string>(100);
@@ -820,7 +1059,7 @@ function App() {
             Total Channels
           </span>
           <span className="text-6xl md:text-7xl font-extrabold text-purple-900">
-            456
+            {uniqueChannels.size}
           </span>
         </div>
       </div>
@@ -960,18 +1199,18 @@ function App() {
               {/* BAR GRAPHS */}
               <IntroStickers />
                 <BarGraph title="Number of Videos" data={chartData} showIntervalTabs />
-                <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: You watched 4000 videos on October 13, 2026, the most out of any day!</span>
-                <BarGraph title="Most Watched Channels" data={channelData} />
-                <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: A total of 7 channels posted over 50% of the videos you've watched!</span>
+                <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: You watched {highestWatchDay?.count} videos on {highestWatchDay?.date}, the most out of any day!</span>
+                <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
+                <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: Over half of the videos you've watched are from {channelMetrics.fiftyPercent} different channels!</span>
               {/* PIE CHARTS */}
                 <div className="grid grid-cols-2 gap-2 md:gap-4">
-                  <PieGraph title="Time When Videos are Watched" data={pieData} />
+                  <PieGraph title="Time When Videos are Watched" data={pieTimeData} />
                   <PieGraph title="Length of Videos" data={videoLengthData} />
                   <PieGraph title="Video Publish Date Relative to Your Watch Date" data={publishDateData} />
                   <PieGraph title="Videos by YouTube Category" data={categoryPieData} />
                 </div>
               {/* LEADERBOARD CHARTS */} 
-                <LeaderboardChart title="Most Watched Videos" data={mostWatchedVideos} />
+                <LeaderboardChart title="Most Watched Videos" data={topVideosData} />
                 <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={rawLeaderboardData} />
               {/* WORD CLOUD CHARTS */}
                 <WordCloudChart title="Your Video Titles" data={wordCloudData} />
