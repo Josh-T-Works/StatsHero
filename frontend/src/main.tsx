@@ -6,31 +6,12 @@ import { scaleLog } from '@visx/scale'
 import { ParentSize } from '@visx/responsive'
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
-import loadWasmModule from './wasm/takeout_parser.js';
 import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
 
 type BarGraphDatum = { label: string; x: number };
 
-const channelData = [
-  { label: 'CarlSagan42', x: 1890},
-  { label: 'Mark Rober', x: 2390},
-  { label: 'Eragon', x: 4000},
-  { label: 'Planet Peterson', x: 3000},
-  { label: 'Mario PLayz', x: 2000},
-  { label: 'ZackScottGames', x: 2780},
-  { label: 'Arlo', x: 890},
-  { label: 'Lofi Girl', x: 2390},
-  { label: 'Jan', x: 2000},
-  { label: 'Taylor Swift', x: 30},
-  { label: 'Markiplier', x: 200},
-  { label: 'CaseOh', x: 270},
-  { label: 'Amy', x: 190},
-  { label: 'Jubilee', x: 390},
-  { label: 'CBS News', x: 400},
-  { label: 'Ryley', x: 300},
-];
 
 const videoLengthData = [
   { name: '<2 minutes', value: 320, fill: '#16a34a' },
@@ -397,12 +378,57 @@ const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
 };
 
 interface YouTubeActivity {
-  header?: string; // Accommodates "YouTube Music" labeling in Takeout
   title?: string;
   titleUrl?: string;
   time?: string;
   channelName?: string;
+  // --- New Metadata Fields ---
+  duration?: number;
+  publish_date?: string;
+  category_id?: number;
+  topic_categories?: string[];
 }
+
+interface VideoMetadata extends YouTubeActivity {
+  id: string;
+}
+
+const isVideoMetadata = (item: unknown): item is VideoMetadata =>
+  typeof item === 'object'
+  && item !== null
+  && 'id' in item
+  && typeof item.id === 'string';
+
+type TakeoutWorkerMessage =
+  | { type: 'progress'; message: string }
+  | { type: 'result'; data: YouTubeActivity[] }
+  | { type: 'error'; message: string };
+
+const parseTakeoutInWorker = (
+  file: File,
+  onProgress: (message: string) => void,
+): Promise<YouTubeActivity[]> => new Promise((resolve, reject) => {
+  const worker = new Worker(new URL('./takeout-parser.worker.ts', import.meta.url), { type: 'module' });
+
+  worker.onmessage = (event: MessageEvent<TakeoutWorkerMessage>) => {
+    const message = event.data;
+    if (message.type === 'progress') {
+      onProgress(message.message);
+    } else {
+      worker.terminate();
+      if (message.type === 'error') {
+        reject(new Error(message.message));
+      } else {
+        resolve(message.data);
+      }
+    }
+  };
+  worker.onerror = (event) => {
+    worker.terminate();
+    reject(new Error(event.message || 'The background parser stopped unexpectedly.'));
+  };
+  worker.postMessage({ file });
+});
 
 function App() {
   const [selectedFilename, setSelectedFilename] = useState('No file selected')
@@ -421,6 +447,27 @@ function App() {
   const settingsCloseRef = useRef<HTMLButtonElement>(null)
   const [parsedData, setParsedData] = useState<YouTubeActivity[]>([]);
   const [isParsing, setIsParsing] = useState(false);
+  const [processingStage, setProcessingStage] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  useEffect(() => {
+  if (parsedData.length === 0) return;
+
+  const videosWithMetadata = parsedData.filter(v => v.duration !== undefined);
+  const totalSeconds = videosWithMetadata.reduce((acc, v) => acc + (v.duration || 0), 0);
+  
+  console.group("🚀 StatsHero Data Pipeline Test");
+  console.log(`Total Videos Parsed (Wasm):`, parsedData.length);
+  console.log(`Videos with Merged Metadata (Python/API):`, videosWithMetadata.length);
+  console.log(`Total Watch Time: ${(totalSeconds / 3600).toFixed(2)} hours`);
+  
+  const sampleCategories = new Set(videosWithMetadata.map(v => v.category_id).filter(c => c !== undefined));
+  console.log(`Unique Category IDs Found:`, Array.from(sampleCategories));
+  
+  console.log("🔍 Sample of 3 fully merged video objects:");
+  console.log(videosWithMetadata.slice(0, 3));
+  console.groupEnd();
+  }, [parsedData]);
 
   useEffect(() => {
     if (isHelpOpen) {
@@ -473,31 +520,103 @@ function App() {
     if (!file) return;
 
     setIsParsing(true);
+    setProcessingStage('Preparing your file...');
+    setUploadError(null);
+    setParsedData([]);
 
     try {
-      const WasmModule = await loadWasmModule();
-      const arrayBuffer = await file.arrayBuffer();
-      const uint8Array = new Uint8Array(arrayBuffer);
-      const byteLength = uint8Array.length;
-      const padding = 64; 
-      const wasmBufferPtr = WasmModule._malloc(byteLength + padding);
+      if (file.size === 0) {
+        throw new Error('The selected file is empty.');
+      }
 
-      WasmModule.HEAPU8.set(uint8Array, wasmBufferPtr);
-      WasmModule.HEAPU8.fill(0, wasmBufferPtr + byteLength, wasmBufferPtr + byteLength + padding);
+      const extractedData = await parseTakeoutInWorker(file, setProcessingStage);
+      if (extractedData.length === 0) {
+        throw new Error('No YouTube activity was found. Please select your MyActivity.json file from Google Takeout.');
+      }
 
-      const extractedData: YouTubeActivity[] = WasmModule.parseTakeout(wasmBufferPtr, byteLength);
+      const uniqueIds = new Set<string>();
+      extractedData.forEach(video => {
+        if (video.titleUrl && video.titleUrl.includes('watch?v=')) {
+          const id = video.titleUrl.split('watch?v=')[1].substring(0, 11);
+          uniqueIds.add(id);
+        }
+      });
 
-      WasmModule._free(wasmBufferPtr);
+      let metadata: VideoMetadata[] = [];
+      if (uniqueIds.size > 0) {
+        setProcessingStage(`Looking up metadata for ${uniqueIds.size.toLocaleString()} videos...`);
+        const apiBaseUrl = (import.meta.env.VITE_API_URL
+          || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)).replace(/\/+$/, '');
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 5 * 60 * 1000);
+        let response: Response;
+        try {
+          response = await fetch(`${apiBaseUrl}/api/metadata`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ video_ids: Array.from(uniqueIds) }),
+            signal: controller.signal,
+          });
+        } catch (error) {
+          if (controller.signal.aborted) {
+            throw new Error('The metadata request timed out. Please try again later.');
+          }
+          throw new Error(`Could not reach the metadata service: ${error instanceof Error ? error.message : 'network error'}`);
+        } finally {
+          window.clearTimeout(timeoutId);
+        }
 
-      setParsedData(extractedData);
-      console.log(`Successfully parsed ${extractedData.length} non-ad videos.`);
+        if (!response.ok) {
+          const responseText = await response.text();
+          let detail = responseText;
+          try {
+            const body = JSON.parse(responseText) as { detail?: unknown };
+            if (typeof body.detail === 'string') detail = body.detail;
+          } catch {
+            // Keep the response text so the server error is still visible.
+          }
+          throw new Error(`Metadata service returned ${response.status}${detail ? `: ${detail}` : ''}`);
+        }
+
+        const body = await response.json() as { metadata?: unknown };
+        if (!Array.isArray(body.metadata) || !body.metadata.every(isVideoMetadata)) {
+          throw new Error('The metadata service returned an invalid response.');
+        }
+        metadata = body.metadata;
+      }
+
+      // 4. Create a quick lookup map for the metadata
+      const metadataMap = new Map(metadata.map((item) => [item.id, item]));
+
+      // 5. Merge the Wasm watch history with the Python metadata
+      const mergedData = extractedData.map(video => {
+        let id = null;
+        if (video.titleUrl && video.titleUrl.includes('watch?v=')) {
+          id = video.titleUrl.split('watch?v=')[1].substring(0, 11);
+        }
+        
+        const meta = id ? metadataMap.get(id) : null;
+        
+        return {
+          ...video,
+          duration: meta?.duration,
+          publish_date: meta?.publish_date,
+          category_id: meta?.category_id,
+          topic_categories: meta?.topic_categories,
+        };
+      });
+
+      setParsedData(mergedData);
       
     } catch (error) {
-      console.error("Error parsing file:", error);
+      console.error("Error processing file:", error);
+      setUploadError(error instanceof Error ? error.message : 'An unexpected error occurred while processing the file.');
     } finally {
       setIsParsing(false);
+      setProcessingStage(null);
     }
   };
+
 
   // --- CORE DATA FILTER PIPELINE --- //
   const filteredData = useMemo(() => {
@@ -516,10 +635,7 @@ function App() {
 
     // 2. Exclude Music
     if (excludeMusic) {
-      data = data.filter(video => 
-        video.header !== "YouTube Music" && 
-        !video.channelName?.endsWith(" - Topic")
-      );
+
     }
 
     // 3. Exclude Repeats within One Week
@@ -1164,18 +1280,22 @@ function App() {
               type="file"
               accept=".json"
               className="sr-only"
+              disabled={isParsing}
               onChange={(event) => {
-                setSelectedFilename(event.target.files?.[0]?.name ?? 'No file selected');
+                const file = event.target.files?.[0];
+                setSelectedFilename(file?.name ?? 'No file selected');
                 handleFileUpload(event);
+                event.currentTarget.value = '';
               }}
             />
-            {isParsing && <p>Parsing gigabytes of data...</p>}
+            {processingStage && <p role="status" aria-live="polite">{processingStage}</p>}
+            {uploadError && <p role="alert" className="text-sm text-red-600">{uploadError}</p>}
             {filteredData.length > 0 && (<p>Found {filteredData.length} videos. (Latest: {filteredData[0].title})</p>
       )}
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
 
-          {selectedFilename === 'MyActivity.json' && (
+          {selectedFilename === 'MyActivity.json' && parsedData.length > 0 && (
             <section aria-label="Results layout preview" className="mt-12">  
             <button
               ref={settingsButtonRef}
