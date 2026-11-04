@@ -1,3 +1,4 @@
+// main.tsx
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
@@ -11,49 +12,24 @@ import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
 
 type BarGraphDatum = { label: string; x: number };
-
-
-const videoLengthData = [
-  { name: '<2 minutes', value: 320, fill: '#16a34a' },
-  { name: '2-5 minutes', value: 850, fill: '#22c55e' },
-  { name: '5-10 minutes', value: 1420, fill: '#84cc16' },
-  { name: '10-30 minutes', value: 1890, fill: '#eab308' },
-  { name: '30-60 minutes', value: 740, fill: '#f97316' },
-  { name: '1-2 hours', value: 310, fill: '#ef4444' },
-  { name: '2-3 hours', value: 115, fill: '#b91c1c' },
-  { name: '3+ hours', value: 45, fill: '#7f1d1d' },
-];
-
-const publishDateData = [
-  { name: '<1 day ago', value: 210, fill: '#10b981' },
-  { name: '1-7 days ago', value: 980, fill: '#06b6d4' },
-  { name: '1-4 weeks ago', value: 1650, fill: '#0ea5e9' },
-  { name: '1-6 months ago', value: 1410, fill: '#3b82f6' },
-  { name: '6-12 months ago', value: 820, fill: '#6366f1' },
-  { name: '1-5 years ago', value: 540, fill: '#8b5cf6' },
-  { name: '5-10 years ago', value: 230, fill: '#64748b' },
-  { name: '10+ years ago', value: 85, fill: '#334155' },
-];
-
-const categoryData = [
-  { text: 'Gaming', value: 485 },
-  { text: 'Science & Technology', value: 410 },
-  { text: 'Entertainment', value: 380 },
-  { text: 'Music', value: 320 },
-  { text: 'Education', value: 290 },
-  { text: 'Howto & Style', value: 250 },
-  { text: 'Comedy', value: 210 },
-  { text: 'People & Blogs', value: 180 },
-  { text: 'Film & Animation', value: 150 },
-  { text: 'News & Politics', value: 120 },
-  { text: 'Sports', value: 95 },
-  { text: 'Travel & Events', value: 70 },
-  { text: 'Pets & Animals', value: 50 },
-  { text: 'Autos & Vehicles', value: 35 },
-  { text: 'Nonprofits & Activism', value: 20 },
-]
-
 type PieGraphDatum = { name: string; value: number; fill: string };
+type LeaderboardDatum = { label: string; value: number };
+type WordCloudDatum = { text: string; value: number };
+
+const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
+  1: 'Film & Animation', 2: 'Autos & Vehicles', 10: 'Music', 15: 'Pets & Animals',
+  17: 'Sports', 19: 'Travel & Events', 20: 'Gaming', 22: 'People & Blogs',
+  23: 'Comedy', 24: 'Entertainment', 25: 'News & Politics', 26: 'Howto & Style',
+  27: 'Education', 28: 'Science & Technology', 29: 'Nonprofits & Activism'
+};
+
+const CLOUD_COLORS = [
+  '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
+  '#14b8a6', '#10b981', '#22c55e', '#84cc16', '#eab308', '#f97316', 
+  '#ef4444', '#ec4899', '#d946ef', '#06b6d4', '#3b82f6', '#0ea5e9', 
+  '#4f46e5', '#7c3aed', '#fb7185', '#fb923c', '#2dd4bf', '#a3e635', 
+  '#f472b6', '#22d3ee'
+];
 
 const renderActiveShape = (props: PieSectorDataItem) => {
   const RADIAN = Math.PI / 180;
@@ -131,8 +107,6 @@ const PieGraph = ({
   );
 };
 
-type LeaderboardDatum = { label: string; value: number };
-
 const LeaderboardChart = ({
   title = "Top Channels (Preview)",
   data,
@@ -160,7 +134,7 @@ const LeaderboardChart = ({
               dataKey="label"
               axisLine={true} 
               tickLine={false} 
-              width={180} // Gives labels enough room to breathe
+              width={180} 
               tick={{ fill: '#475569', fontSize: 12, fontWeight: 500 }} 
             />
             <Tooltip 
@@ -177,19 +151,9 @@ const LeaderboardChart = ({
                 fontWeight={500} 
               />
               {sortedData.map((entry, index) => {
-                const medalColors = [
-                  '#fbbf24', 
-                  '#94a3b8', 
-                  '#d97706'  
-                ];
+                const medalColors = ['#fbbf24', '#94a3b8', '#d97706'];
                 const barColor = medalColors[index] || '#93c5fd';
-
-                return (
-                  <Cell
-                    key={`cell-${index}`} 
-                    fill={barColor} 
-                  />
-                );
+                return <Cell key={`cell-${index}`} fill={barColor} />;
               })}
             </Bar>
           </BarChart>
@@ -228,45 +192,6 @@ const TITLE_STOP_WORDS = new Set([
   'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
   'watch', 'watched', 'deleted', 'removed'
 ]);
-
-const videoTopicData = [
-  { text: 'How To', value: 495 },
-  { text: 'Full Gameplay', value: 470 },
-  { text: 'Best Moments', value: 440 },
-  { text: 'Tier List', value: 415 },
-  { text: 'Reaction', value: 395 },
-  { text: 'Highlights', value: 375 },
-  { text: 'Guide', value: 360 },
-  { text: 'Explained', value: 335 },
-  { text: 'Setup Tour', value: 320 },
-  { text: 'Secrets', value: 305 },
-  { text: 'Honest Review', value: 285 },
-  { text: 'Comparison', value: 270 },
-  { text: 'Tips & Tricks', value: 265 },
-  { text: 'Full Album', value: 255 },
-  { text: 'Challenge', value: 240 },
-  { text: 'Breakdown', value: 230 },
-  { text: 'Top 10', value: 225 },
-  { text: 'Crash Course', value: 215 },
-  { text: 'Deep Dive', value: 210 },
-  { text: 'Interview', value: 202 },
-];
-
-const CLOUD_COLORS = [
-  '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
-  '#14b8a6', '#10b981', '#22c55e', '#84cc16', '#eab308', '#f97316', 
-  '#ef4444', '#ec4899', '#d946ef', '#06b6d4', '#3b82f6', '#0ea5e9', 
-  '#4f46e5', '#7c3aed', '#fb7185', '#fb923c', '#2dd4bf', '#a3e635', 
-  '#f472b6', '#22d3ee'
-];
-
-const categoryPieData: PieGraphDatum[] = categoryData.map(({ text, value }, index) => ({
-  name: text,
-  value,
-  fill: CLOUD_COLORS[index % CLOUD_COLORS.length],
-}));
-
-type WordCloudDatum = { text: string; value: number };
 
 const WordCloudChart = ({
   title = "Top Topics (Preview)",
@@ -351,16 +276,14 @@ const rangeDateFormatter = new Intl.DateTimeFormat('en-US', {
 });
 
 const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
-  if (!('amount' in filter)) {
-    return undefined;
-  }
+  if (!('amount' in filter)) return undefined;
 
   const to = new Date();
   to.setHours(0, 0, 0, 0);
   const from = new Date(to);
 
   if (filter.unit === 'week') {
-    const days = filter.amount * (filter.unit === 'week' ? 7 : 1);
+    const days = filter.amount * 7;
     from.setDate(from.getDate() - days);
   } else {
     const dayOfMonth = from.getDate();
@@ -381,8 +304,8 @@ interface YouTubeActivity {
   title?: string;
   titleUrl?: string;
   time?: string;
-  channelName?: string;
-  // --- New Metadata Fields ---
+  channelName?: string; 
+  details?: any; 
   duration?: number;
   publish_date?: string;
   category_id?: number;
@@ -392,12 +315,6 @@ interface YouTubeActivity {
 interface VideoMetadata extends YouTubeActivity {
   id: string;
 }
-
-const isVideoMetadata = (item: unknown): item is VideoMetadata =>
-  typeof item === 'object'
-  && item !== null
-  && 'id' in item
-  && typeof item.id === 'string';
 
 type TakeoutWorkerMessage =
   | { type: 'progress'; message: string }
@@ -416,11 +333,8 @@ const parseTakeoutInWorker = (
       onProgress(message.message);
     } else {
       worker.terminate();
-      if (message.type === 'error') {
-        reject(new Error(message.message));
-      } else {
-        resolve(message.data);
-      }
+      if (message.type === 'error') reject(new Error(message.message));
+      else resolve(message.data);
     }
   };
   worker.onerror = (event) => {
@@ -431,89 +345,65 @@ const parseTakeoutInWorker = (
 });
 
 function App() {
-  const [selectedFilename, setSelectedFilename] = useState('No file selected')
-  const [isHelpOpen, setIsHelpOpen] = useState(false)
-  const helpButtonRef = useRef<HTMLButtonElement>(null)
-  const helpCloseRef = useRef<HTMLButtonElement>(null)
+  const [selectedFilename, setSelectedFilename] = useState('No file selected');
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const helpCloseRef = useRef<HTMLButtonElement>(null);
   
-  // Custom Filter States
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [selectedRange, setSelectedRange] = useState<DateRange | undefined>()
-  const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data')
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [selectedRange, setSelectedRange] = useState<DateRange | undefined>();
+  const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data');
   const [excludeRepeats, setExcludeRepeats] = useState<boolean>(true);
   const [excludeMusic, setExcludeMusic] = useState<boolean>(false);
   
-  const settingsButtonRef = useRef<HTMLButtonElement>(null)
-  const settingsCloseRef = useRef<HTMLButtonElement>(null)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsCloseRef = useRef<HTMLButtonElement>(null);
   const [parsedData, setParsedData] = useState<YouTubeActivity[]>([]);
   const [isParsing, setIsParsing] = useState(false);
   const [processingStage, setProcessingStage] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   useEffect(() => {
-  if (parsedData.length === 0) return;
-
-  const videosWithMetadata = parsedData.filter(v => v.duration !== undefined);
-  const totalSeconds = videosWithMetadata.reduce((acc, v) => acc + (v.duration || 0), 0);
-  
-  console.group("🚀 StatsHero Data Pipeline Test");
-  console.log(`Total Videos Parsed (Wasm):`, parsedData.length);
-  console.log(`Videos with Merged Metadata (Python/API):`, videosWithMetadata.length);
-  console.log(`Total Watch Time: ${(totalSeconds / 3600).toFixed(2)} hours`);
-  
-  const sampleCategories = new Set(videosWithMetadata.map(v => v.category_id).filter(c => c !== undefined));
-  console.log(`Unique Category IDs Found:`, Array.from(sampleCategories));
-  
-  console.log("🔍 Sample of 3 fully merged video objects:");
-  console.log(videosWithMetadata.slice(0, 3));
-  console.groupEnd();
-  }, [parsedData]);
+    if (isHelpOpen) helpCloseRef.current?.focus();
+  }, [isHelpOpen]);
 
   useEffect(() => {
-    if (isHelpOpen) {
-      helpCloseRef.current?.focus()
-    }
-  }, [isHelpOpen])
-
-  useEffect(() => {
-    if (!isHelpOpen) return
+    if (!isHelpOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsHelpOpen(false)
-        helpButtonRef.current?.focus()
+        setIsHelpOpen(false);
+        helpButtonRef.current?.focus();
       }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isHelpOpen])
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isHelpOpen]);
 
   const closeHelpModal = () => {
-    setIsHelpOpen(false)
-    helpButtonRef.current?.focus()
-  }
+    setIsHelpOpen(false);
+    helpButtonRef.current?.focus();
+  };
 
   useEffect(() => {
-    if (isSettingsOpen) {
-      settingsCloseRef.current?.focus()
-    }
-  }, [isSettingsOpen])
+    if (isSettingsOpen) settingsCloseRef.current?.focus();
+  }, [isSettingsOpen]);
 
   useEffect(() => {
-    if (!isSettingsOpen) return
+    if (!isSettingsOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsSettingsOpen(false)
-        settingsButtonRef.current?.focus()
+        setIsSettingsOpen(false);
+        settingsButtonRef.current?.focus();
       }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isSettingsOpen])
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isSettingsOpen]);
 
   const closeSettingsModal = () => {
-    setIsSettingsOpen(false)
-    settingsButtonRef.current?.focus()
-  }
+    setIsSettingsOpen(false);
+    settingsButtonRef.current?.focus();
+  };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -525,78 +415,85 @@ function App() {
     setParsedData([]);
 
     try {
-      if (file.size === 0) {
-        throw new Error('The selected file is empty.');
-      }
+      if (file.size === 0) throw new Error('The selected file is empty.');
 
       const extractedData = await parseTakeoutInWorker(file, setProcessingStage);
-      if (extractedData.length === 0) {
-        throw new Error('No YouTube activity was found. Please select your MyActivity.json file from Google Takeout.');
-      }
+      if (extractedData.length === 0) throw new Error('No YouTube activity was found. Please select your MyActivity.json file from Google Takeout.');
 
       const uniqueIds = new Set<string>();
+      const validIdRegex = /^[a-zA-Z0-9_-]{11}$/;
+
       extractedData.forEach(video => {
-        if (video.titleUrl && video.titleUrl.includes('watch?v=')) {
-          const id = video.titleUrl.split('watch?v=')[1].substring(0, 11);
-          uniqueIds.add(id);
+        if (!video.titleUrl || !video.title || video.details) return;
+        if (video.title === "a video that has been removed" || video.title === "Deleted video") return;
+
+        let id = null;
+        if (video.titleUrl.includes('watch?v=')) {
+          id = video.titleUrl.split('watch?v=')[1].substring(0, 11);
+        } else if (video.titleUrl.includes('/shorts/')) {
+          const parts = video.titleUrl.split('/shorts/');
+          id = parts[1] ? parts[1].substring(0, 11) : null;
         }
+        
+        if (id && validIdRegex.test(id)) uniqueIds.add(id);
       });
 
       let metadata: VideoMetadata[] = [];
       if (uniqueIds.size > 0) {
-        setProcessingStage(`Looking up metadata for ${uniqueIds.size.toLocaleString()} videos...`);
+        setProcessingStage(`Looking up metadata for ${uniqueIds.size.toLocaleString()} unique videos...`);
         const apiBaseUrl = (import.meta.env.VITE_API_URL
           || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)).replace(/\/+$/, '');
-        const controller = new AbortController();
-        const timeoutId = window.setTimeout(() => controller.abort(), 5 * 60 * 1000);
-        let response: Response;
-        try {
-          response = await fetch(`${apiBaseUrl}/api/metadata`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ video_ids: Array.from(uniqueIds) }),
-            signal: controller.signal,
+        
+        const idsArray = Array.from(uniqueIds);
+        const CHUNK_SIZE = 2500; 
+        const chunks = [];
+        
+        for (let i = 0; i < idsArray.length; i += CHUNK_SIZE) chunks.push(idsArray.slice(i, i + CHUNK_SIZE));
+
+        let processedCount = 0;
+        
+        for (let i = 0; i < chunks.length; i += 3) {
+          const concurrentChunks = chunks.slice(i, i + 3);
+          const chunkPromises = concurrentChunks.map(async (chunk) => {
+            const controller = new AbortController();
+            const timeoutId = window.setTimeout(() => controller.abort(), 2 * 60 * 1000);
+            
+            try {
+              const response = await fetch(`${apiBaseUrl}/api/metadata`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ video_ids: chunk }),
+                signal: controller.signal,
+              });
+              if (!response.ok) throw new Error(`Status ${response.status}`);
+              const body = await response.json() as { metadata?: unknown };
+              return (Array.isArray(body.metadata) ? body.metadata : []) as VideoMetadata[];
+            } finally {
+              window.clearTimeout(timeoutId);
+            }
           });
-        } catch (error) {
-          if (controller.signal.aborted) {
-            throw new Error('The metadata request timed out. Please try again later.');
-          }
-          throw new Error(`Could not reach the metadata service: ${error instanceof Error ? error.message : 'network error'}`);
-        } finally {
-          window.clearTimeout(timeoutId);
-        }
 
-        if (!response.ok) {
-          const responseText = await response.text();
-          let detail = responseText;
-          try {
-            const body = JSON.parse(responseText) as { detail?: unknown };
-            if (typeof body.detail === 'string') detail = body.detail;
-          } catch {
-            // Keep the response text so the server error is still visible.
-          }
-          throw new Error(`Metadata service returned ${response.status}${detail ? `: ${detail}` : ''}`);
+          const results = await Promise.all(chunkPromises);
+          results.forEach(res => metadata.push(...res));
+          
+          processedCount += concurrentChunks.reduce((acc, c) => acc + c.length, 0);
+          setProcessingStage(`Fetched metadata for ${Math.min(processedCount, idsArray.length).toLocaleString()} of ${idsArray.length.toLocaleString()} videos...`);
         }
-
-        const body = await response.json() as { metadata?: unknown };
-        if (!Array.isArray(body.metadata) || !body.metadata.every(isVideoMetadata)) {
-          throw new Error('The metadata service returned an invalid response.');
-        }
-        metadata = body.metadata;
       }
 
-      // 4. Create a quick lookup map for the metadata
+      setProcessingStage("Merging data and rendering charts...");
       const metadataMap = new Map(metadata.map((item) => [item.id, item]));
 
-      // 5. Merge the Wasm watch history with the Python metadata
       const mergedData = extractedData.map(video => {
         let id = null;
         if (video.titleUrl && video.titleUrl.includes('watch?v=')) {
           id = video.titleUrl.split('watch?v=')[1].substring(0, 11);
+        } else if (video.titleUrl && video.titleUrl.includes('/shorts/')) {
+          const parts = video.titleUrl.split('/shorts/');
+          id = parts[1] ? parts[1].substring(0, 11) : null;
         }
         
         const meta = id ? metadataMap.get(id) : null;
-        
         return {
           ...video,
           duration: meta?.duration,
@@ -607,7 +504,6 @@ function App() {
       });
 
       setParsedData(mergedData);
-      
     } catch (error) {
       console.error("Error processing file:", error);
       setUploadError(error instanceof Error ? error.message : 'An unexpected error occurred while processing the file.');
@@ -617,12 +513,9 @@ function App() {
     }
   };
 
-
-  // --- CORE DATA FILTER PIPELINE --- //
   const filteredData = useMemo(() => {
     let data = parsedData;
 
-    // 1. Filter by Date Range
     if (selectedRange?.from && selectedRange?.to) {
       const start = selectedRange.from.getTime();
       const end = new Date(selectedRange.to).setHours(23, 59, 59, 999);
@@ -633,14 +526,11 @@ function App() {
       });
     }
 
-    // 2. Exclude Music
     if (excludeMusic) {
-
+      data = data.filter(video => video.category_id !== 10);
     }
 
-    // 3. Exclude Repeats within One Week
     if (excludeRepeats) {
-      // Sort chronologically (oldest first) to safely evaluate trailing 7-day watch history
       const chronologicalData = [...data].sort((a, b) => {
         const timeA = a.time ? Date.parse(a.time) : 0;
         const timeB = b.time ? Date.parse(b.time) : 0;
@@ -664,29 +554,129 @@ function App() {
         }
 
         const lastSeen = seenVideos.get(video.titleUrl);
-        // 604,800,000 ms = exactly 7 days
-        if (lastSeen && (time - lastSeen) < 604800000) {
-          continue; 
-        }
+        if (lastSeen && (time - lastSeen) < 604800000) continue; 
 
         seenVideos.set(video.titleUrl, time);
         validSet.add(video);
       }
 
-      // Restore original sorting order
       data = data.filter(video => validSet.has(video));
     }
 
     return data;
   }, [parsedData, selectedRange, excludeMusic, excludeRepeats]);
 
+  // --- NEW METADATA PROCESSORS ---
+
+  const totalHoursWatched = useMemo(() => {
+    if (!filteredData || filteredData.length === 0) return 0;
+    const totalSeconds = filteredData.reduce((acc, video) => acc + (video.duration || 0), 0);
+    return Math.round(totalSeconds / 3600).toLocaleString();
+  }, [filteredData]);
+
+  const videoLengthData = useMemo(() => {
+    if (!filteredData || filteredData.length === 0) return [];
+    const buckets = {
+      '<2 minutes': 0, '2-5 minutes': 0, '5-10 minutes': 0, '10-30 minutes': 0,
+      '30-60 minutes': 0, '1-2 hours': 0, '2-3 hours': 0, '3+ hours': 0,
+    };
+    filteredData.forEach(video => {
+      if (video.duration == null) return;
+      const minutes = video.duration / 60; 
+      if (minutes < 2) buckets['<2 minutes']++;
+      else if (minutes < 5) buckets['2-5 minutes']++;
+      else if (minutes < 10) buckets['5-10 minutes']++;
+      else if (minutes < 30) buckets['10-30 minutes']++;
+      else if (minutes < 60) buckets['30-60 minutes']++;
+      else if (minutes < 120) buckets['1-2 hours']++;
+      else if (minutes < 180) buckets['2-3 hours']++;
+      else buckets['3+ hours']++;
+    });
+    
+    const labels = ['<2 minutes', '2-5 minutes', '5-10 minutes', '10-30 minutes', '30-60 minutes', '1-2 hours', '2-3 hours', '3+ hours'];
+    const colors = ['#16a34a', '#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444', '#b91c1c', '#7f1d1d'];
+    
+    return labels
+      .map((name, i) => ({ name, value: buckets[name as keyof typeof buckets], fill: colors[i] }))
+      .filter(d => d.value > 0);
+  }, [filteredData]);
+
+  const publishDateData = useMemo(() => {
+    if (!filteredData || filteredData.length === 0) return [];
+    const buckets = {
+      '<1 day ago': 0, '1-7 days ago': 0, '1-4 weeks ago': 0, '1-6 months ago': 0,
+      '6-12 months ago': 0, '1-5 years ago': 0, '5-10 years ago': 0, '10+ years ago': 0,
+    };
+    
+    filteredData.forEach(video => {
+      if (!video.publish_date || !video.time) return;
+      const pubDate = new Date(video.publish_date).getTime();
+      const watchDate = new Date(video.time).getTime();
+      if (isNaN(pubDate) || isNaN(watchDate) || watchDate < pubDate) return;
+      
+      const diffDays = (watchDate - pubDate) / (1000 * 60 * 60 * 24);
+      if (diffDays < 1) buckets['<1 day ago']++;
+      else if (diffDays < 7) buckets['1-7 days ago']++;
+      else if (diffDays < 28) buckets['1-4 weeks ago']++;
+      else if (diffDays < 182) buckets['1-6 months ago']++;
+      else if (diffDays < 365) buckets['6-12 months ago']++;
+      else if (diffDays < 1825) buckets['1-5 years ago']++;
+      else if (diffDays < 3650) buckets['5-10 years ago']++;
+      else buckets['10+ years ago']++;
+    });
+    
+    const labels = ['<1 day ago', '1-7 days ago', '1-4 weeks ago', '1-6 months ago', '6-12 months ago', '1-5 years ago', '5-10 years ago', '10+ years ago'];
+    const colors = ['#10b981', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#64748b', '#334155'];
+    
+    return labels
+      .map((name, i) => ({ name, value: buckets[name as keyof typeof buckets], fill: colors[i] }))
+      .filter(d => d.value > 0);
+  }, [filteredData]);
+
+  const categoryPieData: PieGraphDatum[] = useMemo(() => {
+    if (!filteredData || filteredData.length === 0) return [];
+    const counts = new Map<string, number>();
+    filteredData.forEach(video => {
+      if (video.category_id == null) return;
+      const catName = YOUTUBE_CATEGORY_MAP[video.category_id] || `Category ${video.category_id}`;
+      counts.set(catName, (counts.get(catName) || 0) + 1);
+    });
+    
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, value], index) => ({
+        name,
+        value,
+        fill: CLOUD_COLORS[index % CLOUD_COLORS.length],
+      }));
+  }, [filteredData]);
+
+  const videoTopicData = useMemo(() => {
+    if (!filteredData || filteredData.length === 0) return [];
+    const counts = new Map<string, number>();
+    
+    filteredData.forEach(video => {
+      if (!video.topic_categories || !Array.isArray(video.topic_categories)) return;
+      video.topic_categories.forEach(topicUrl => {
+        const parts = topicUrl.split('/');
+        let topic = parts[parts.length - 1].replace(/_/g, ' ');
+        topic = decodeURIComponent(topic);
+        counts.set(topic, (counts.get(topic) || 0) + 1);
+      });
+    });
+    
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 40)
+      .map(([text, value]) => ({ text, value }));
+  }, [filteredData]);
+
+  // --- END NEW METADATA PROCESSORS ---
 
   const uniqueChannels = useMemo(() => {
     const channels = new Set<string>();
     for (const video of filteredData) {
-      if (video.channelName) {
-        channels.add(video.channelName);
-      }
+      if (video.channelName) channels.add(video.channelName);
     }
     return channels;
   }, [filteredData]);
@@ -699,7 +689,6 @@ function App() {
     if (!filteredData || filteredData.length === 0) return [];
 
     const groupedData = new Map<number, number>(); 
-
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
       if (!video.time) continue;
@@ -725,7 +714,6 @@ function App() {
           bucketTime = new Date(d.getFullYear(), 0, 1).getTime();
           break;
       }
-
       groupedData.set(bucketTime, (groupedData.get(bucketTime) || 0) + 1);
     }
 
@@ -736,7 +724,6 @@ function App() {
     return sortedBuckets.map(([timestamp, count]) => {
       const date = new Date(timestamp);
       let label = '';
-
       switch (timeFilter) {
         case 'By Day':
           label = date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
@@ -751,7 +738,6 @@ function App() {
           label = date.getFullYear().toString();
           break;
       }
-
       return { label, x: count };
     });
   }, [filteredData, timeFilter]);
@@ -775,7 +761,6 @@ function App() {
       const currentCount = (dailyCounts.get(bucketTime) || 0) + 1;
       
       dailyCounts.set(bucketTime, currentCount);
-
       if (currentCount > maxCount) {
         maxCount = currentCount;
         maxTimestamp = bucketTime;
@@ -783,12 +768,8 @@ function App() {
     }
 
     if (maxCount === 0) return null;
-
-    const winningDate = new Date(maxTimestamp);
-    const formattedDate = winningDate.toLocaleDateString('en-US', { 
-      month: 'long', 
-      day: 'numeric', 
-      year: 'numeric' 
+    const formattedDate = new Date(maxTimestamp).toLocaleDateString('en-US', { 
+      month: 'long', day: 'numeric', year: 'numeric' 
     });
 
     return { count: maxCount, date: formattedDate };
@@ -804,18 +785,13 @@ function App() {
 
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
-      if (!video.channelName) continue; 
-
-      channelCounts.set(
-        video.channelName, 
-        (channelCounts.get(video.channelName) || 0) + 1
-      );
+      const channelName = video.channelName;
+      if (!channelName) continue; 
+      channelCounts.set(channelName, (channelCounts.get(channelName) || 0) + 1);
       totalVideosWithChannels++;
     }
 
-    const sortedChannels = Array.from(channelCounts.entries())
-      .sort((a, b) => b[1] - a[1]); 
-
+    const sortedChannels = Array.from(channelCounts.entries()).sort((a, b) => b[1] - a[1]); 
     const fiftyPercentThreshold = totalVideosWithChannels / 2;
     let runningSum = 0;
     let fiftyPercent = 0;
@@ -823,16 +799,13 @@ function App() {
     for (let i = 0; i < sortedChannels.length; i++) {
       runningSum += sortedChannels[i][1];
       fiftyPercent++;
-      
       if (runningSum >= fiftyPercentThreshold) break;
     }
 
-    const chartData = sortedChannels
-      .slice(0, 16)
-      .map(([channelName, count]) => ({
-        label: channelName,
-        x: count,
-      }));
+    const chartData = sortedChannels.slice(0, 16).map(([channelName, count]) => ({
+      label: channelName,
+      x: count,
+    }));
 
     return { chartData, fiftyPercent };
   }, [filteredData]);
@@ -855,7 +828,6 @@ function App() {
           <div className="my-2 flex flex-wrap justify-center gap-2 px-6" role="group" aria-label="Video chart interval">
             {intervals.map((interval) => {
               const isActive = timeFilter === interval;
-
               return (
                 <button
                   key={interval}
@@ -876,16 +848,11 @@ function App() {
         )}
         <div className="h-[420px] w-full max-w-7xl bg-white px-4 pb-2 pt-0">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-            >
+            <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
               <XAxis dataKey="label" tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
               <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
-              <Tooltip 
-                contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-              />
+              <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
               <Legend wrapperStyle={{ paddingTop: '20px' }}/>
               <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -926,29 +893,23 @@ function App() {
 
   const topVideosData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
-
     const videoCounts = new Map<string, { count: number; title: string; channel: string }>();
 
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
-      
       if (!video.title || !video.titleUrl) continue;
 
       let cleanTitle = video.title;
       if (cleanTitle.startsWith("Watched ")) {
         cleanTitle = cleanTitle.substring(8);
-      } else {
-        continue;
-      }
+      } else continue;
 
       if (
         cleanTitle === "a video that has been removed" || 
         cleanTitle === "Deleted video" ||
         cleanTitle.startsWith("http://") || 
         cleanTitle.startsWith("https://")
-      ) {
-        continue;
-      }
+      ) continue;
 
       let videoId = video.titleUrl;
       const vIndex = video.titleUrl.indexOf('v=');
@@ -967,16 +928,11 @@ function App() {
       }
 
       const channelName = video.channelName || "Unknown Channel";
-
       const existing = videoCounts.get(videoId);
       if (existing) {
         existing.count += 1;
       } else {
-        videoCounts.set(videoId, { 
-          count: 1, 
-          title: cleanTitle, 
-          channel: channelName 
-        });
+        videoCounts.set(videoId, { count: 1, title: cleanTitle, channel: channelName });
       }
     }
 
@@ -993,7 +949,6 @@ function App() {
 
   const longestBingeData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
-
     const channelStreaks = new Map<string, number>();
 
     let currentChannel: string | null = null;
@@ -1001,20 +956,10 @@ function App() {
 
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
-
-      const isAd = 
-        !video.channelName ||
-        video.channelName === "Unknown Channel" ||
-        video.channelName.trim() === "" ||
-        video.title === "Watched an ad" ||
-        video.title?.startsWith("Watched an ad") ||
-        video.titleUrl?.includes("googleads") ||
-        video.titleUrl?.includes("doubleclick") ||
-        video.titleUrl?.includes("/pagead/");
+      const channelName = video.channelName;
+      const isAd = !!video.details || !channelName || channelName === "Unknown Channel" || channelName.trim() === "";
 
       if (isAd) continue; 
-
-      const channelName = video.channelName;
 
       if (channelName === currentChannel) {
         currentStreak += 1;
@@ -1031,19 +976,13 @@ function App() {
     }
 
     if (currentChannel && currentStreak > 0) {
-      channelStreaks.set(
-        currentChannel, 
-        Math.max(channelStreaks.get(currentChannel) || 0, currentStreak)
-      );
+      channelStreaks.set(currentChannel, Math.max(channelStreaks.get(currentChannel) || 0, currentStreak));
     }
 
     return Array.from(channelStreaks.entries())
       .sort((a, b) => b[1] - a[1]) 
       .slice(0, 10)
-      .map(([channel, streak]) => ({
-        label: channel,
-        value: streak,
-      }));
+      .map(([channel, streak]) => ({ label: channel, value: streak }));
   }, [filteredData]);
 
   const titleWordCloudData = useMemo(() => {
@@ -1059,9 +998,7 @@ function App() {
       let cleanTitle = video.title;
       if (cleanTitle.startsWith("Watched ")) {
         cleanTitle = cleanTitle.substring(8);
-      } else {
-        continue;
-      }
+      } else continue;
 
       if (
         cleanTitle === "a video that has been removed" ||
@@ -1069,19 +1006,15 @@ function App() {
         cleanTitle === "an ad" ||
         cleanTitle.startsWith("http://") ||
         cleanTitle.startsWith("https://")
-      ) {
-        continue;
-      }
+      ) continue;
 
       const tokens = cleanTitle.match(tokenRegex);
       if (!tokens) continue;
 
       const seenInTitle = new Set<string>();
-
       const recordPhrase = (cleanKey: string, originalCasing: string) => {
         if (seenInTitle.has(cleanKey)) return;
         seenInTitle.add(cleanKey);
-
         const existing = wordMap.get(cleanKey);
         if (existing) {
           existing.count += 1;
@@ -1096,18 +1029,13 @@ function App() {
       const processedTokens = tokens.map(token => {
         const lower = token.toLowerCase();
         const cleanLower = lower.replace(/['’]/g, '');
-        const isValid = 
-          cleanLower.length >= 2 && 
-          !/^\d+$/.test(cleanLower) && 
-          !TITLE_STOP_WORDS.has(cleanLower);
-          
+        const isValid = cleanLower.length >= 2 && !/^\d+$/.test(cleanLower) && !TITLE_STOP_WORDS.has(cleanLower);
         return { original: token, cleanLower, isValid };
       });
 
       for (let j = 0; j < processedTokens.length - 1; j++) {
         const current = processedTokens[j];
         const next = processedTokens[j + 1];
-        
         if (current.isValid && next.isValid) {
           const bigramLower = `${current.cleanLower} ${next.cleanLower}`;
           const bigramOriginal = `${current.original} ${next.original}`;
@@ -1116,33 +1044,22 @@ function App() {
       }
     }
 
-    const sortedWords = Array.from(wordMap.entries())
-      .sort((a, b) => b[1].count - a[1].count)
-      .slice(0, 100);
+    const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 100);
 
     return sortedWords.map(([cleanLower, stats]) => {
       let bestCasing = cleanLower;
       let maxCasingCount = 0;
-
       for (const [casing, count] of stats.casingCounts.entries()) {
         if (count > maxCasingCount) {
           maxCasingCount = count;
           bestCasing = casing;
         }
       }
-
       let formattedText = bestCasing;
       if (bestCasing === bestCasing.toLowerCase()) {
-        formattedText = bestCasing
-          .split(' ')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' ');
+        formattedText = bestCasing.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
       }
-
-      return {
-        text: formattedText,
-        value: stats.count,
-      };
+      return { text: formattedText, value: stats.count };
     });
   }, [filteredData]);
 
@@ -1183,7 +1100,7 @@ function App() {
             Total Hours
           </span>
           <span className="text-7xl md:text-8xl font-extrabold text-rose-900 mb-10">
-            30,456
+            {totalHoursWatched}
           </span>
           
           <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-6 shadow-inner w-full flex flex-col sm:flex-row items-center justify-center gap-4 text-xl font-medium text-slate-700">
@@ -1212,13 +1129,7 @@ function App() {
     <>
       <div className="min-h-svh bg-slate-50 text-slate-700">
         <header className="px-6 py-4">
-          <div>
-            <img 
-              src={LogoL}
-              alt="StatsHero Logo"
-              className="w-8"
-            />
-          </div>
+          <div><img src={LogoL} alt="StatsHero Logo" className="w-8"/></div>
         </header>
 
         <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
@@ -1231,8 +1142,7 @@ function App() {
               <p>
                 You may be surprised by how much time you spend watching YouTube videos.
                 I sure was, and that's why I built <b>StatsHero</b>!
-                <br />
-                <br />
+                <br /><br />
                 <b>StatsHero</b> turns your YouTube activity into clear, engaging insights.
                 These include time period comparisons, most watched channels, and much more data 
                 that is tailorable to your own preferences with custom filters. Data is displayed 
@@ -1260,19 +1170,12 @@ function App() {
             <div className="relative mx-auto h-64 w-full max-w-sm">
               <div className="absolute top-8 left-0 z-0 h-40 w-52 rotate-[-8deg] rounded-xl bg-violet-200 shadow-lg"></div>
               <div className="absolute top-4 right-4 z-10 h-36 w-48 rotate-[6deg] rounded-xl bg-sky-200 shadow-lg"></div>
-              <img
-                src={heroImg}
-                alt="Placeholder preview"
-                className="absolute bottom-2 left-10 z-20 h-44 w-auto rotate-[3deg] rounded-xl object-cover shadow-xl"
-              />
+              <img src={heroImg} alt="Placeholder preview" className="absolute bottom-2 left-10 z-20 h-44 w-auto rotate-[3deg] rounded-xl object-cover shadow-xl" />
             </div>
           </section>
 
           <div className="mt-16 flex flex-col items-center gap-3">
-            <label
-              htmlFor="takeout-upload"
-              className="cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-400"
-            >
+            <label htmlFor="takeout-upload" className="cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-400">
               Upload Takeout file
             </label>
             <input
@@ -1290,8 +1193,7 @@ function App() {
             />
             {processingStage && <p role="status" aria-live="polite">{processingStage}</p>}
             {uploadError && <p role="alert" className="text-sm text-red-600">{uploadError}</p>}
-            {filteredData.length > 0 && (<p>Found {filteredData.length} videos. (Latest: {filteredData[0].title})</p>
-      )}
+            {filteredData.length > 0 && (<p>Found {filteredData.length} videos. (Latest: {filteredData[0].title})</p>)}
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
 
@@ -1330,86 +1232,32 @@ function App() {
       <div className={`fixed inset-0 z-50 ${isHelpOpen ? '' : 'hidden'}`}>
         <div className="absolute inset-0 bg-black/40" onClick={closeHelpModal}></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="takeout-help-title"
-            className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl"
-          >
+          <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-900">
-                How to get your Google Takeout file
-              </h2>
-              <button
-                ref={helpCloseRef}
-                type="button"
-                className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                aria-label="Close"
-                onClick={closeHelpModal}
-              >
-                &times;
-              </button>
+              <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-900">How to get your Google Takeout file</h2>
+              <button ref={helpCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeHelpModal}>&times;</button>
             </div>
             <ol className="list-decimal space-y-3 pl-5 text-left text-lg leading-relaxed text-slate-700">
-              <li>
-                Go to{" "}
-                <a
-                  href="https://takeout.google.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="cursor-pointer font-medium text-blue-500 underline hover:text-blue-400"
-                >
-                  Google Takeout
-                </a>{" "}
-                and sign in with the Google account you use for YouTube.
-              </li>
-              <li>
-                In <b>Step 1: Select data to include</b>, complete the following:
+              <li>Go to <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer" className="cursor-pointer font-medium text-blue-500 underline hover:text-blue-400">Google Takeout</a> and sign in with the Google account you use for YouTube.</li>
+              <li>In <b>Step 1: Select data to include</b>, complete the following:
                 <ul className="mt-1.5 list-none space-y-1.5 pl-4 text-slate-600">
-                  <li>
-                    <span className="font-semibold text-slate-800">a.</span> Deselect all products, then scroll down and select "My Activity".
-                  </li>
-                  <li>
-                    <span className="font-semibold text-slate-800">b.</span> Click "All activity data included", then "Deselect All", select "YouTube", and click "OK".
-                  </li>
-                  <li>
-                    <span className="font-semibold text-slate-800">c.</span> Click "Multiple formats", change "Activity records" from "HTML" to "JSON", and click "OK".
-                  </li>
+                  <li><span className="font-semibold text-slate-800">a.</span> Deselect all products, then scroll down and select "My Activity".</li>
+                  <li><span className="font-semibold text-slate-800">b.</span> Click "All activity data included", then "Deselect All", select "YouTube", and click "OK".</li>
+                  <li><span className="font-semibold text-slate-800">c.</span> Click "Multiple formats", change "Activity records" from "HTML" to "JSON", and click "OK".</li>
                 </ul>
               </li>
-              <li>
-                In <b>Step 2: Choose file type, frequency & destination</b>, complete the following:
+              <li>In <b>Step 2: Choose file type, frequency & destination</b>, complete the following:
                 <ul className="mt-1.5 list-none space-y-1.5 pl-4 text-slate-600">
-                  <li>
-                    <span className="font-semibold text-slate-800">a.</span> Select your preferred destination, and select "Export once" for the frequency.
-                  </li>
-                  <li>
-                    <span className="font-semibold text-slate-800">b.</span> Select ".zip" for the file type, and "2 GB" for the file size. (The file will be much smaller than 2 GB)
-                  </li>
-                  <li>
-                    <span className="font-semibold text-slate-800">c.</span> Click "Create export" and wait for your Takeout data to be collected. (This can take a while, so feel free to come back once it's done.)
-                  </li>
+                  <li><span className="font-semibold text-slate-800">a.</span> Select your preferred destination, and select "Export once" for the frequency.</li>
+                  <li><span className="font-semibold text-slate-800">b.</span> Select ".zip" for the file type, and "2 GB" for the file size. (The file will be much smaller than 2 GB)</li>
+                  <li><span className="font-semibold text-slate-800">c.</span> Click "Create export" and wait for your Takeout data to be collected. (This can take a while, so feel free to come back once it's done.)</li>
                 </ul>
               </li>
-              <li>
-                Once it's finished, retrieve the export from your preferred destination and unzip it.
-              </li>
-              <li>
-                Go to{" "}
-                <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-base text-slate-800">
-                  Takeout &gt; My Activity &gt; YouTube &gt; MyActivity.json
-                </code>
-              , and upload that file to the website!
-              </li>
+              <li>Once it's finished, retrieve the export from your preferred destination and unzip it.</li>
+              <li>Go to <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-base text-slate-800">Takeout &gt; My Activity &gt; YouTube &gt; MyActivity.json</code>, and upload that file to the website!</li>
             </ol>
             <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400"
-                onClick={closeHelpModal}
-              >
-                Close
-              </button>
+              <button type="button" className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400" onClick={closeHelpModal}>Close</button>
             </div>
           </div>
         </div>
@@ -1418,50 +1266,30 @@ function App() {
       <div className={`fixed inset-0 z-50 ${isSettingsOpen ? '' : 'hidden'}`}>
         <div className="absolute inset-0 bg-black/40" onClick={closeSettingsModal}></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="settings-title"
-            className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
-          >
+          <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
               <h2 id="settings-title" className="text-4xl">Custom Filters</h2>
-              <button
-                ref={settingsCloseRef}
-                type="button"
-                className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                aria-label="Close"
-                onClick={closeSettingsModal}
-              >
-                &times;
-              </button>
+              <button ref={settingsCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
             </div>
 
             <div className="flex flex-col gap-3">
               <div className="mt-4 min-h-[450px]">
-                <label className="mb-1 block text-lg font-medium text-slate-700">
-                  Custom Data Range
-                </label>
-                <label className="mb-3 block text-md text-slate-700">
-                  Select a quick filter button or a range of dates on the calendar to only visualize data from that range.
-                </label>
+                <label className="mb-1 block text-lg font-medium text-slate-700">Custom Data Range</label>
+                <label className="mb-3 block text-md text-slate-700">Select a quick filter button or a range of dates on the calendar to only visualize data from that range.</label>
                 <div className="mb-5 flex flex-wrap gap-2">
                   {quickFilters.map((filter) => {
-                    const isActive = activeQuickFilter === filter.label
-
+                    const isActive = activeQuickFilter === filter.label;
                     return (
                       <button
                         key={filter.label}
                         type="button"
                         aria-pressed={isActive}
                         className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                          isActive
-                            ? 'border-blue-600 bg-blue-600 text-white'
-                            : 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'
+                          isActive ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'
                         }`}
                         onClick={() => {
-                          setSelectedRange(getQuickFilterRange(filter))
-                          setActiveQuickFilter(filter.label)
+                          setSelectedRange(getQuickFilterRange(filter));
+                          setActiveQuickFilter(filter.label);
                         }}
                       >
                         {filter.label}
@@ -1474,45 +1302,26 @@ function App() {
                   captionLayout="dropdown"
                   selected={selectedRange}
                   onSelect={(range) => {
-                    setSelectedRange(range)
-                    setActiveQuickFilter(undefined)
+                    setSelectedRange(range);
+                    setActiveQuickFilter(undefined);
                   }}
                 />
                 {selectedRange?.from && selectedRange.to && (
                   <p className="mt-3 text-sm font-medium text-slate-700" aria-live="polite">
-                    Range Selected:{' '}
-                    {rangeDateFormatter.format(selectedRange.from)}
-                    {' - '}
-                    {rangeDateFormatter.format(selectedRange.to)}
+                    Range Selected: {rangeDateFormatter.format(selectedRange.from)} - {rangeDateFormatter.format(selectedRange.to)}
                   </p>
                 )}
               </div>
               <label className="flex items-center gap-2">
-                <input 
-                  type="checkbox" 
-                  checked={excludeRepeats}
-                  onChange={(e) => setExcludeRepeats(e.target.checked)}
-                  className="w-4 h-4 cursor-pointer" 
-                />
+                <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="w-4 h-4 cursor-pointer" />
                 <span>Exclude Repeat Videos Within One Week (Recommended)</span>
               </label>
               <label className="flex items-center gap-2">
-                <input 
-                  type="checkbox" 
-                  checked={excludeMusic}
-                  onChange={(e) => setExcludeMusic(e.target.checked)}
-                  className="w-4 h-4 cursor-pointer" 
-                />
+                <input type="checkbox" checked={excludeMusic} onChange={(e) => setExcludeMusic(e.target.checked)} className="w-4 h-4 cursor-pointer" />
                 <span>Exclude Videos Labeled as Music</span>
               </label>
               <div className="mt-6 flex justify-end">
-                <button
-                  type="button"
-                  className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
-                  onClick={closeSettingsModal}
-                >
-                  Save Changes
-                </button>
+                <button type="button" className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500" onClick={closeSettingsModal}>Save Changes</button>
               </div>
             </div>
           </div>
