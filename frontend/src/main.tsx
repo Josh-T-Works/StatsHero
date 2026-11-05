@@ -10,6 +10,7 @@ import "react-day-picker/style.css";
 import './style.css'
 import heroImg from './assets/hero.png'
 import LogoL from './assets/Logo_L.svg'
+import { is } from '@daypicker/react/locale'
 
 type BarGraphDatum = { label: string; x: number };
 type PieGraphDatum = { name: string; value: number; fill: string };
@@ -22,6 +23,10 @@ const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
   23: 'Comedy', 24: 'Entertainment', 25: 'News & Politics', 26: 'Howto & Style',
   27: 'Education', 28: 'Science & Technology', 29: 'Nonprofits & Activism'
 };
+
+const RAINBOW_COLORS = [
+  '#a200ff', '#3300ff', '#009dff', '#20c100', '#e1ce00d5', '#ff7300', '#ff0000', '#ff00ea'
+];
 
 const CLOUD_COLORS = [
   '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
@@ -39,10 +44,13 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   const cos = Math.cos(-RADIAN * (midAngle ?? 0));
   const sx = (cx ?? 0) + ((outerRadius ?? 0) + 10) * cos;
   const sy = (cy ?? 0) + ((outerRadius ?? 0) + 10) * sin;
-  const mx = (cx ?? 0) + ((outerRadius ?? 0) + 30) * cos;
-  const my = (cy ?? 0) + ((outerRadius ?? 0) + 30) * sin;
-  const ex = mx + (cos >= 0 ? 1 : -1) * 22;
-  const ey = my;
+  const mx = (cx ?? 0) + ((outerRadius ?? 0) + 18) * cos;
+  const my = (cy ?? 0) + ((outerRadius ?? 0) + 18) * sin;
+
+  
+  const isBottomHalf =  sin >= 0;
+  const ex = mx;
+  const ey = my + (isBottomHalf ? 1 : -1) * 12;
   const textAnchor = cos >= 0 ? 'start' : 'end';
 
   return (
@@ -56,14 +64,14 @@ const renderActiveShape = (props: PieSectorDataItem) => {
       />
       <Sector
         cx={cx} cy={cy} startAngle={startAngle} endAngle={endAngle}
-        innerRadius={(outerRadius as number) + 6} outerRadius={(outerRadius as number) + 10} fill={fill}
+        innerRadius={(outerRadius as number) + 2} outerRadius={(outerRadius as number) + 8} fill={fill}
       />
       <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
       <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
-      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} textAnchor={textAnchor} fill="#333" className="font-medium">
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#333" className="font-medium">
         {`${value} views`}
       </text>
-      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-sm">
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-sm">
         {`(Rate ${((percent ?? 0) * 100).toFixed(2)}%)`}
       </text>
     </g>
@@ -83,7 +91,7 @@ const PieGraph = ({
   };
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center bg-white px-2">
-      <span className="mb-2 text-center text-2xl font-medium text-slate-700">
+      <span className="text-center text-4xl font-medium text-slate-700">
         {title}
       </span>
       <ResponsiveContainer width="100%" height="100%">
@@ -95,7 +103,7 @@ const PieGraph = ({
             cx="50%"
             cy="50%"
             innerRadius="30%"
-            outerRadius="60%"
+            outerRadius="65%"
             dataKey="value"
             startAngle={90}
             endAngle={-270}
@@ -652,7 +660,7 @@ function App() {
     });
     
     const labels = ['<1 day ago', '1-7 days ago', '1-4 weeks ago', '1-6 months ago', '6-12 months ago', '1-5 years ago', '5-10 years ago', '10+ years ago'];
-    const colors = ['#10b981', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#64748b', '#334155'];
+    const colors = ['#fd0000', '#fd5900', '#ff9100', '#00d2d2', '#00a5d2', '#0074d2', '#003cd2', '#0013a6'];
     
     return labels
       .map((name, i) => ({ name, value: buckets[name as keyof typeof buckets], fill: colors[i] }))
@@ -673,7 +681,7 @@ function App() {
       .map(([name, value], index) => ({
         name,
         value,
-        fill: CLOUD_COLORS[index % CLOUD_COLORS.length],
+        fill: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
       }));
   }, [filteredData]);
 
@@ -887,7 +895,7 @@ function App() {
                 angle={-45} 
                 textAnchor="end"
                 height={80}
-                tickFormatter={(val) => val.length > 25 ? val.substring(0, 25) + '...' : val}
+                tickFormatter={(val) => val.length > 20 ? val.substring(0, 20) + '...' : val}
               />
               <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
               <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
@@ -907,8 +915,8 @@ function App() {
       { name: '9:00am - 12:00pm', fill: '#7dd3fc', value: 0 }, 
       { name: '12:00pm - 3:00pm', fill: '#0ea5e9', value: 0 }, 
       { name: '3:00pm - 6:00pm',  fill: '#fbbf24', value: 0 }, 
-      { name: '6:00pm - 9:00pm',  fill: '#be185d', value: 0 }, 
-      { name: '9:00pm - 12:00am', fill: '#1e1e3f', value: 0 }, 
+      { name: '6:00pm - 9:00pm',  fill: '#ff1956', value: 0 }, 
+      { name: '9:00pm - 12:00am', fill: '#252568', value: 0 }, 
     ];
 
     if (!filteredData || filteredData.length === 0) return timeSlots;
@@ -1266,13 +1274,14 @@ function App() {
                 <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: You watched {highestWatchDay?.count} videos on {highestWatchDay?.date}, the most out of any day!</span>
                 <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
                 <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: Over half of the videos you've watched are from {channelMetrics.fiftyPercent} different channels!</span>
+                <span className="mt-1 mb-10 flex justify-center text-lg font-medium text-slate-600">(Hover over the pie charts to see their data!)</span>
                 <div className="grid grid-cols-2 gap-2 md:gap-4">
-                  <PieGraph title="Time When Videos are Watched" data={pieTimeData} />
-                  <PieGraph title="Length of Videos" data={videoLengthData} />
-                  <PieGraph title="Video Publish Date Relative to Your Watch Date" data={publishDateData} />
-                  <PieGraph title="Videos by YouTube Category" data={categoryPieData} />
+                  <PieGraph title="When You Watched Videos" data={pieTimeData} />
+                  <PieGraph title="Length of Clicked Videos" data={videoLengthData} />
+                  <PieGraph title="Video Publish Dates Clicked" data={publishDateData} />
+                  <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
                 </div>
-                <LeaderboardChart title="Most Watched Videos" data={topVideosData} />
+                <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
                 <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={longestBingeData} />
                 <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
                 <WordCloudChart title="Your Video Topics" data={videoTopicData} />
