@@ -13,7 +13,7 @@ import LogoL from './assets/Logo_L.svg'
 
 type BarGraphDatum = { label: string; x: number };
 type PieGraphDatum = { name: string; value: number; fill: string };
-type LeaderboardDatum = { label: string; value: number };
+type LeaderboardDatum = { label: string; value: number; startDate?: string };
 type WordCloudDatum = { text: string; value: number };
 
 const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
@@ -114,45 +114,59 @@ const LeaderboardChart = ({
   title?: string;
   data: LeaderboardDatum[];
 }) => {
-  const sortedData = [...data].sort((a, b) => b.value - a.value);
+  // Ensure we only take the top 10 items
+  const sortedData = [...data].sort((a, b) => b.value - a.value).slice(0, 10);
 
   return (
     <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8">
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      <div className="w-full max-w-7xl h-[60vh] mt-12">
+      <div className="w-full max-w-8xl h-[70vh] mt-4">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             layout="vertical"
             data={sortedData}
-            margin={{ top: 10, right: 200, left: 100, bottom: 0 }}
+            // Adjusted margins to give the chart proper breathing room
+            margin={{ top: 10, right: 80, left: 10, bottom: 0 }}
           >
-            <XAxis type="number" />
+            <XAxis type="number" hide /> {/* Hide XAxis line to declutter, relying on the bar labels instead */}
             <YAxis 
               type="category"
               dataKey="label"
               axisLine={true} 
               tickLine={false} 
-              width={180} 
-              tick={{ fill: '#475569', fontSize: 12, fontWeight: 500 }} 
+              width={280} // Increased from 180 to give titles more room
+              tick={{ fill: '#475569', fontSize: 15, fontWeight: 500 }} 
+              // Truncate extremely long video titles so they never push the chart off-screen
+              tickFormatter={(val) => val.length > 35 ? val.substring(0, 35) + '...' : val}
             />
             <Tooltip 
               cursor={{ fill: '#f1f5f9' }}
               contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
             />
-            <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={128}>
+            {/* Replaced fixed barSize with maxBarSize to allow responsive spacing without overlapping */}
+            <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={48}>
+              {/* Changed dataKey to "value" so it shows the view/streak count instead of duplicating the title */}
               <LabelList 
-                dataKey="label" 
+                dataKey="startDate"
                 position="insideLeft" 
                 fill="#ffffff" 
-                offset={16} 
-                fontSize={10} 
-                fontWeight={500} 
+                offset={12} 
+                fontSize={16} 
+                fontWeight={600} 
+              />
+              <LabelList 
+                dataKey={(row: any) => row.value} 
+                position="right" 
+                fill="#475569" 
+                offset={12} 
+                fontSize={16} 
+                fontWeight={600} 
               />
               {sortedData.map((entry, index) => {
                 const medalColors = ['#fbbf24', '#94a3b8', '#d97706'];
-                const barColor = medalColors[index] || '#93c5fd';
+                const barColor = medalColors[index] || '#fd9393';
                 return <Cell key={`cell-${index}`} fill={barColor} />;
               })}
             </Bar>
@@ -345,7 +359,7 @@ const parseTakeoutInWorker = (
 });
 
 function App() {
-  const [selectedFilename, setSelectedFilename] = useState('No file selected');
+  const [selectedFilename, setSelectedFilename] = useState('MyActivity.json');
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpCloseRef = useRef<HTMLButtonElement>(null);
@@ -362,6 +376,17 @@ function App() {
   const [isParsing, setIsParsing] = useState(false);
   const [processingStage, setProcessingStage] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  // Add this effect to fetch the 40MB file asynchronously
+  useEffect(() => {
+    fetch('/mockData.json')
+      .then(res => res.json())
+      .then(data => {
+        setParsedData(data);
+      })
+      .catch(err => console.error("No local mock data found.", err));
+  }, []);
+
 
   useEffect(() => {
     if (isHelpOpen) helpCloseRef.current?.focus();
@@ -504,6 +529,7 @@ function App() {
       });
 
       setParsedData(mergedData);
+      console.log(JSON.stringify(mergedData));
     } catch (error) {
       console.error("Error processing file:", error);
       setUploadError(error instanceof Error ? error.message : 'An unexpected error occurred while processing the file.');
@@ -949,10 +975,12 @@ function App() {
 
   const longestBingeData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
-    const channelStreaks = new Map<string, number>();
+    // Updated Map to store both the highest streak and its start date
+    const channelStreaks = new Map<string, { maxStreak: number; startDate: string }>();
 
     let currentChannel: string | null = null;
     let currentStreak = 0;
+    let currentStartDate: string | null = null;
 
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
@@ -965,24 +993,38 @@ function App() {
         currentStreak += 1;
       } else {
         if (currentChannel && currentStreak > 0) {
-          channelStreaks.set(
-            currentChannel, 
-            Math.max(channelStreaks.get(currentChannel) || 0, currentStreak)
-          );
+          const existing = channelStreaks.get(currentChannel);
+          if (!existing || currentStreak > existing.maxStreak) {
+            channelStreaks.set(currentChannel, { maxStreak: currentStreak, startDate: currentStartDate || '' });
+          }
         }
         currentChannel = channelName;
         currentStreak = 1;
+        currentStartDate = video.time || null; // Capture the start date of the new streak
       }
     }
 
     if (currentChannel && currentStreak > 0) {
-      channelStreaks.set(currentChannel, Math.max(channelStreaks.get(currentChannel) || 0, currentStreak));
+      const existing = channelStreaks.get(currentChannel);
+      if (!existing || currentStreak > existing.maxStreak) {
+        channelStreaks.set(currentChannel, { maxStreak: currentStreak, startDate: currentStartDate || '' });
+      }
     }
 
     return Array.from(channelStreaks.entries())
-      .sort((a, b) => b[1] - a[1]) 
+      .sort((a, b) => b[1].maxStreak - a[1].maxStreak) 
       .slice(0, 10)
-      .map(([channel, streak]) => ({ label: channel, value: streak }));
+      .map(([channel, data]) => {
+        let dateString = "";
+        if (data.startDate) {
+          dateString = `Binged on ${new Date(data.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+        }
+        return { 
+          label: channel, 
+          value: data.maxStreak,
+          startDate: dateString 
+        };
+      });
   }, [filteredData]);
 
   const titleWordCloudData = useMemo(() => {
