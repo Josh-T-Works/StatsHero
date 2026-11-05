@@ -146,7 +146,7 @@ const LeaderboardChart = ({
               contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
             />
             {/* Replaced fixed barSize with maxBarSize to allow responsive spacing without overlapping */}
-            <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={48}>
+            <Bar dataKey="value" name="Times Watched" radius={[0, 4, 4, 0]} maxBarSize={48}>
               {/* Changed dataKey to "value" so it shows the view/streak count instead of duplicating the title */}
               <LabelList 
                 dataKey="startDate"
@@ -752,10 +752,10 @@ function App() {
       let label = '';
       switch (timeFilter) {
         case 'By Day':
-          label = date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
+          label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
           break;
         case 'By Week':
-          label = `Week of ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+          label = `Week of ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
           break;
         case 'By Month':
           label = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
@@ -872,14 +872,25 @@ function App() {
             })}
           </div>
         )}
-        <div className="h-[420px] w-full max-w-7xl bg-white px-4 pb-2 pt-0">
+        {/* Changed max-w-7xl to max-w-8xl to match LeaderboardChart width */}
+        <div className="h-[70vh] w-full max-w-8xl bg-white px-4 pb-2 pt-0">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+            {/* Increased bottom margin from 5 to 80 to fit angled text */}
+            <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-              <XAxis dataKey="label" tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
+              {/* Added angle, textAnchor, and height properties to slant the text */}
+              <XAxis 
+                dataKey="label" 
+                tick={{ fill: '#45556c', fontSize: 16 }} 
+                tickLine={false}
+                axisLine={true} 
+                angle={-45} 
+                textAnchor="end"
+                height={80}
+                tickFormatter={(val) => val.length > 25 ? val.substring(0, 25) + '...' : val}
+              />
               <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
               <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-              <Legend wrapperStyle={{ paddingTop: '20px' }}/>
               <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
