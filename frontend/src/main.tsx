@@ -208,7 +208,7 @@ const TITLE_STOP_WORDS = new Set([
   'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 'really', 'even', 
   'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 'making',
   'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
-  'taken', 'come', 'came', 'say', 'said', 'like', 'good', 'bad', 'new', 'one', 'two',
+  'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play',
   'video', 'videos', 'official', 'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 
   'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
   'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
@@ -251,7 +251,7 @@ const WordCloudChart = ({
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      <div className="w-full max-w-8xl h-[100vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
+      <div className="w-full max-w-7xl h-[120vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
         <ParentSize>
           {({ width, height }) => (
             <VisxWordCloud
@@ -385,8 +385,9 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedRange, setSelectedRange] = useState<DateRange | undefined>();
   const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data');
-  const [excludeRepeats, setExcludeRepeats] = useState<boolean>(true);
+  const [excludeRepeats, setExcludeRepeats] = useState<boolean>(false);
   const [excludeMusic, setExcludeMusic] = useState<boolean>(false);
+  const [excludeShorts, setExcludeShorts] = useState<boolean>(false);
   
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const settingsCloseRef = useRef<HTMLButtonElement>(null);
@@ -622,8 +623,15 @@ function App() {
       data = data.filter(video => validSet.has(video));
     }
 
+    if (excludeShorts) {
+      data = data.filter(video => {
+        if (video.duration !== undefined && video.duration <= 180) return false;
+        else return true;
+      });
+    }
+
     return data;
-  }, [parsedData, selectedRange, excludeMusic, excludeRepeats]);
+  }, [parsedData, selectedRange, excludeMusic, excludeRepeats, excludeShorts]);
 
   // --- NEW METADATA PROCESSORS ---
 
@@ -1112,10 +1120,14 @@ function App() {
         }
       };
 
-      const processedTokens = tokens.map(token => {
+const processedTokens = tokens.map(token => {
         const lower = token.toLowerCase();
         const cleanLower = lower.replace(/['’]/g, '');
-        const isValid = cleanLower.length >= 2 && !/^\d+$/.test(cleanLower) && !TITLE_STOP_WORDS.has(cleanLower);
+        
+        // Allow words that are 2+ characters OR any number (even single digits)
+        const isCleanFormat = cleanLower.length >= 2 || /^\d+$/.test(cleanLower);
+        const isValid = isCleanFormat && !TITLE_STOP_WORDS.has(cleanLower);
+        
         return { original: token, cleanLower, isValid };
       });
 
@@ -1400,11 +1412,15 @@ function App() {
               </div>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="w-4 h-4 cursor-pointer" />
-                <span>Exclude Repeat Videos Within One Week (Recommended)</span>
+                <span>Exclude Repeat Videos Within One Week</span>
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={excludeMusic} onChange={(e) => setExcludeMusic(e.target.checked)} className="w-4 h-4 cursor-pointer" />
                 <span>Exclude Videos Labeled as Music</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={excludeShorts} onChange={(e) => setExcludeShorts(e.target.checked)} className="w-4 h-4 cursor-pointer" />
+                <span>Exclude Short Videos (3 minutes or less)</span>
               </label>
               <div className="mt-6 flex justify-end">
                 <button type="button" className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500" onClick={closeSettingsModal}>Save Changes</button>
