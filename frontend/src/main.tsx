@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
 import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
-import { scaleLog } from '@visx/scale'
+import { scalePower } from '@visx/scale'
 import { ParentSize } from '@visx/responsive'
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
@@ -29,11 +29,12 @@ const RAINBOW_COLORS = [
 ];
 
 const CLOUD_COLORS = [
-  '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
-  '#14b8a6', '#10b981', '#22c55e', '#84cc16', '#eab308', '#f97316', 
-  '#ef4444', '#ec4899', '#d946ef', '#06b6d4', '#3b82f6', '#0ea5e9', 
-  '#4f46e5', '#7c3aed', '#fb7185', '#fb923c', '#2dd4bf', '#a3e635', 
-  '#f472b6', '#22d3ee'
+  '#FF1744', '#FF9100', '#FFEA00', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
+  '#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
+  '#F44336', '#FF9800', '#FFEB3B', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#ff7ff0',
+  '#EF5350', '#FFA726', '#FFEE58', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
+  '#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#f83edf',
+  '#FF0040', '#FF7F00', '#FFD700', '#33FF33', '#00FFFF', '#0000FF', '#8B00FF', '#FF00FF'
 ];
 
 const renderActiveShape = (props: PieSectorDataItem) => {
@@ -212,8 +213,16 @@ const TITLE_STOP_WORDS = new Set([
   'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
   'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
   'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
-  'watch', 'watched', 'deleted', 'removed'
+  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp'
 ]);
+
+const getStableRandomColor = (word: string = "") => {
+  let hash = 0;
+  for (let i = 0; i < word.length; i++) {
+    hash = word.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return CLOUD_COLORS[Math.abs(hash) % CLOUD_COLORS.length];
+};
 
 const WordCloudChart = ({
   title = "Top Topics (Preview)",
@@ -223,16 +232,17 @@ const WordCloudChart = ({
   data: WordCloudDatum[];
 }) => {
   const fontScale = useMemo(() => {
-    if (!data || data.length === 0) return () => 24;
+    if (!data || data.length === 0) return () => 20;
     const values = data.map((word) => word.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
     if (min === max || !isFinite(min) || !isFinite(max)) {
-      return () => 36;
+      return () => 20;
     }
-    return scaleLog({
+    return scalePower({
       domain: [min, max],
-      range: [18, 72],
+      range: [20, 80],
+      exponent: 0.5
     });
   }, [data]);
 
@@ -241,7 +251,7 @@ const WordCloudChart = ({
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      <div className="w-full max-w-7xl h-[70vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
+      <div className="w-full max-w-8xl h-[100vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
         <ParentSize>
           {({ width, height }) => (
             <VisxWordCloud
@@ -250,7 +260,7 @@ const WordCloudChart = ({
               height={height}
               fontSize={(w) => fontScale(w.value)}
               font="Playfair Display, serif" 
-              padding={4}
+              padding={2}
               spiral="archimedean"
               rotate={0}
               random={() => 0.5}
@@ -259,7 +269,7 @@ const WordCloudChart = ({
                 cloudWords.map((w, i) => (
                   <text
                     key={`${w.text}-${i}`}
-                    fill={CLOUD_COLORS[i % CLOUD_COLORS.length]}
+                    fill={getStableRandomColor(w.text)}
                     textAnchor="middle"
                     transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
                     fontSize={w.size}
@@ -561,7 +571,22 @@ function App() {
     }
 
     if (excludeMusic) {
-      data = data.filter(video => video.category_id !== 10);
+      data = data.filter(video => {
+        // 1. Check primary category ID
+        if (video.category_id === 10) return false;
+
+        // 2. Check topic categories for music tags
+        if (video.topic_categories?.some(topic => topic.toLowerCase().includes('music'))) {
+          return false;
+        }
+
+        // 3. Check title for common music keywords
+        const titleLower = video.title?.toLowerCase() || "";
+        const isMusicTitle = /(official (video|audio|music video)|lyrics?|official mv|ost|soundtrack|music)/.test(titleLower);
+        if (isMusicTitle) return false;
+
+        return true;
+      });
     }
 
     if (excludeRepeats) {
@@ -701,7 +726,7 @@ function App() {
     
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 40)
+      .slice(0, 200)
       .map(([text, value]) => ({ text, value }));
   }, [filteredData]);
 
@@ -1105,7 +1130,7 @@ function App() {
       }
     }
 
-    const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 100);
+    const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 500);
 
     return sortedWords.map(([cleanLower, stats]) => {
       let bestCasing = cleanLower;
@@ -1284,7 +1309,6 @@ function App() {
                 <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
                 <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={longestBingeData} />
                 <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
-                <WordCloudChart title="Your Video Topics" data={videoTopicData} />
               </div>
             </section>
           )}
