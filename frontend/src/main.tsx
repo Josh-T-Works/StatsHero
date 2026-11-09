@@ -117,7 +117,7 @@ const PieGraph = ({
 };
 
 const LeaderboardChart = ({
-  title = "Top Channels (Preview)",
+  title,
   data,
 }: {
   title?: string;
@@ -139,7 +139,12 @@ const LeaderboardChart = ({
             // Adjusted margins to give the chart proper breathing room
             margin={{ top: 10, right: 80, left: 10, bottom: 0 }}
           >
-            <XAxis type="number" hide /> {/* Hide XAxis line to declutter, relying on the bar labels instead */}
+            <XAxis 
+              type="number" 
+              tick={false}
+              tickLine={false}
+              axisLine={true}
+            />
             <YAxis 
               type="category"
               dataKey="label"
@@ -158,7 +163,7 @@ const LeaderboardChart = ({
             <Bar dataKey="value" name="Times Watched" radius={[0, 4, 4, 0]} maxBarSize={48}>
               {/* Changed dataKey to "value" so it shows the view/streak count instead of duplicating the title */}
               <LabelList 
-                dataKey="startDate"
+                dataKey="desc"
                 position="insideLeft" 
                 fill="#ffffff" 
                 offset={12} 
@@ -1013,22 +1018,21 @@ function App() {
         videoCounts.set(videoId, { count: 1, title: cleanTitle, channel: channelName });
       }
     }
-
+    
     return Array.from(videoCounts.entries())
       .sort((a, b) => b[1].count - a[1].count) 
       .slice(0, 10)
       .map(([id, data]) => ({
         label: data.title,
-        channel: data.channel,
         value: data.count,
-        url: `https://www.youtube.com/watch?v=${id}`, 
+        desc: `by ${data.channel}`
       }));
   }, [filteredData]);
 
   const longestBingeData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
     // Updated Map to store both the highest streak and its start date
-    const channelStreaks = new Map<string, { maxStreak: number; startDate: string }>();
+    const channelStreaks = new Map<string, { maxStreak: number; desc: string }>();
 
     let currentChannel: string | null = null;
     let currentStreak = 0;
@@ -1047,7 +1051,7 @@ function App() {
         if (currentChannel && currentStreak > 0) {
           const existing = channelStreaks.get(currentChannel);
           if (!existing || currentStreak > existing.maxStreak) {
-            channelStreaks.set(currentChannel, { maxStreak: currentStreak, startDate: currentStartDate || '' });
+            channelStreaks.set(currentChannel, { maxStreak: currentStreak, desc: currentStartDate || '' });
           }
         }
         currentChannel = channelName;
@@ -1059,7 +1063,7 @@ function App() {
     if (currentChannel && currentStreak > 0) {
       const existing = channelStreaks.get(currentChannel);
       if (!existing || currentStreak > existing.maxStreak) {
-        channelStreaks.set(currentChannel, { maxStreak: currentStreak, startDate: currentStartDate || '' });
+        channelStreaks.set(currentChannel, { maxStreak: currentStreak, desc: currentStartDate || '' });
       }
     }
 
@@ -1068,13 +1072,13 @@ function App() {
       .slice(0, 10)
       .map(([channel, data]) => {
         let dateString = "";
-        if (data.startDate) {
-          dateString = `Binged on ${new Date(data.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+        if (data.desc) {
+          dateString = `on ${new Date(data.desc).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
         }
         return { 
           label: channel, 
           value: data.maxStreak,
-          startDate: dateString 
+          desc: dateString 
         };
       });
   }, [filteredData]);
@@ -1311,10 +1315,12 @@ const processedTokens = tokens.map(token => {
                 <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: You watched {highestWatchDay?.count} videos on {highestWatchDay?.date}, the most out of any day!</span>
                 <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
                 <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: Over half of the videos you've watched are from {channelMetrics.fiftyPercent} different channels!</span>
-                <span className="mt-1 mb-10 flex justify-center text-lg font-medium text-slate-600">(Hover over the pie charts to see their data!)</span>
                 <div className="grid grid-cols-2 gap-2 md:gap-4">
                   <PieGraph title="When You Watched Videos" data={pieTimeData} />
                   <PieGraph title="Length of Clicked Videos" data={videoLengthData} />
+                </div>
+                <span className="mt-1 mb-10 flex justify-center text-lg font-medium text-slate-600">(Hover over the pie charts to see their data!)</span>
+                <div className="grid grid-cols-2 gap-2 md:gap-4">
                   <PieGraph title="Video Publish Dates Clicked" data={publishDateData} />
                   <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
                 </div>
