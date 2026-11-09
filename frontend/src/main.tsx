@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
 import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
-import { scaleLog } from '@visx/scale'
+import { scalePower } from '@visx/scale'
 import { ParentSize } from '@visx/responsive'
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
@@ -29,11 +29,12 @@ const RAINBOW_COLORS = [
 ];
 
 const CLOUD_COLORS = [
-  '#8b5cf6', '#38bdf8', '#f43f5e', '#fbbf24', '#a855f7', '#6366f1',
-  '#14b8a6', '#10b981', '#22c55e', '#84cc16', '#eab308', '#f97316', 
-  '#ef4444', '#ec4899', '#d946ef', '#06b6d4', '#3b82f6', '#0ea5e9', 
-  '#4f46e5', '#7c3aed', '#fb7185', '#fb923c', '#2dd4bf', '#a3e635', 
-  '#f472b6', '#22d3ee'
+  '#FF1744', '#FF9100', '#e0cf13', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
+  '#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
+  '#F44336', '#FF9800', '#e9d837', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#eb5cda',
+  '#EF5350', '#FFA726', '#e9d736', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
+  '#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#f83edf',
+  '#FF0040', '#FF7F00', '#e4c309', '#33FF33', '#00c6c6', '#0000FF', '#8B00FF', '#d500d5'
 ];
 
 const renderActiveShape = (props: PieSectorDataItem) => {
@@ -207,13 +208,21 @@ const TITLE_STOP_WORDS = new Set([
   'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 'really', 'even', 
   'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 'making',
   'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
-  'taken', 'come', 'came', 'say', 'said', 'like', 'good', 'bad', 'new', 'one', 'two',
+  'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play',
   'video', 'videos', 'official', 'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 
   'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
   'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
   'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
-  'watch', 'watched', 'deleted', 'removed'
+  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day'
 ]);
+
+const getStableRandomColor = (word: string = "") => {
+  let hash = 0;
+  for (let i = 0; i < word.length; i++) {
+    hash = word.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return CLOUD_COLORS[Math.abs(hash) % CLOUD_COLORS.length];
+};
 
 const WordCloudChart = ({
   title = "Top Topics (Preview)",
@@ -223,16 +232,17 @@ const WordCloudChart = ({
   data: WordCloudDatum[];
 }) => {
   const fontScale = useMemo(() => {
-    if (!data || data.length === 0) return () => 24;
+    if (!data || data.length === 0) return () => 20;
     const values = data.map((word) => word.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
     if (min === max || !isFinite(min) || !isFinite(max)) {
-      return () => 36;
+      return () => 20;
     }
-    return scaleLog({
+    return scalePower({
       domain: [min, max],
-      range: [18, 72],
+      range: [20, 80],
+      exponent: 0.5
     });
   }, [data]);
 
@@ -241,7 +251,7 @@ const WordCloudChart = ({
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      <div className="w-full max-w-7xl h-[70vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
+      <div className="w-full max-w-8xl h-[120vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
         <ParentSize>
           {({ width, height }) => (
             <VisxWordCloud
@@ -250,7 +260,7 @@ const WordCloudChart = ({
               height={height}
               fontSize={(w) => fontScale(w.value)}
               font="Playfair Display, serif" 
-              padding={4}
+              padding={2}
               spiral="archimedean"
               rotate={0}
               random={() => 0.5}
@@ -259,7 +269,7 @@ const WordCloudChart = ({
                 cloudWords.map((w, i) => (
                   <text
                     key={`${w.text}-${i}`}
-                    fill={CLOUD_COLORS[i % CLOUD_COLORS.length]}
+                    fill={getStableRandomColor(w.text)}
                     textAnchor="middle"
                     transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
                     fontSize={w.size}
@@ -375,8 +385,9 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedRange, setSelectedRange] = useState<DateRange | undefined>();
   const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data');
-  const [excludeRepeats, setExcludeRepeats] = useState<boolean>(true);
+  const [excludeRepeats, setExcludeRepeats] = useState<boolean>(false);
   const [excludeMusic, setExcludeMusic] = useState<boolean>(false);
+  const [excludeShorts, setExcludeShorts] = useState<boolean>(false);
   
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const settingsCloseRef = useRef<HTMLButtonElement>(null);
@@ -561,7 +572,22 @@ function App() {
     }
 
     if (excludeMusic) {
-      data = data.filter(video => video.category_id !== 10);
+      data = data.filter(video => {
+        // 1. Check primary category ID
+        if (video.category_id === 10) return false;
+
+        // 2. Check topic categories for music tags
+        if (video.topic_categories?.some(topic => topic.toLowerCase().includes('music'))) {
+          return false;
+        }
+
+        // 3. Check title for common music keywords
+        const titleLower = video.title?.toLowerCase() || "";
+        const isMusicTitle = /(official (video|audio|music video)|lyrics?|official mv|ost|soundtrack|music)/.test(titleLower);
+        if (isMusicTitle) return false;
+
+        return true;
+      });
     }
 
     if (excludeRepeats) {
@@ -597,8 +623,15 @@ function App() {
       data = data.filter(video => validSet.has(video));
     }
 
+    if (excludeShorts) {
+      data = data.filter(video => {
+        if (video.duration !== undefined && video.duration <= 180) return false;
+        else return true;
+      });
+    }
+
     return data;
-  }, [parsedData, selectedRange, excludeMusic, excludeRepeats]);
+  }, [parsedData, selectedRange, excludeMusic, excludeRepeats, excludeShorts]);
 
   // --- NEW METADATA PROCESSORS ---
 
@@ -701,7 +734,7 @@ function App() {
     
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 40)
+      .slice(0, 200)
       .map(([text, value]) => ({ text, value }));
   }, [filteredData]);
 
@@ -1087,10 +1120,14 @@ function App() {
         }
       };
 
-      const processedTokens = tokens.map(token => {
+const processedTokens = tokens.map(token => {
         const lower = token.toLowerCase();
         const cleanLower = lower.replace(/['’]/g, '');
-        const isValid = cleanLower.length >= 2 && !/^\d+$/.test(cleanLower) && !TITLE_STOP_WORDS.has(cleanLower);
+        
+        // Allow words that are 2+ characters
+        const isCleanFormat = cleanLower.length >= 2 && !/^\d+$/.test(cleanLower);
+        const isValid = isCleanFormat && !TITLE_STOP_WORDS.has(cleanLower);
+        
         return { original: token, cleanLower, isValid };
       });
 
@@ -1105,7 +1142,7 @@ function App() {
       }
     }
 
-    const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 100);
+    const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 500);
 
     return sortedWords.map(([cleanLower, stats]) => {
       let bestCasing = cleanLower;
@@ -1284,7 +1321,6 @@ function App() {
                 <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
                 <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={longestBingeData} />
                 <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
-                <WordCloudChart title="Your Video Topics" data={videoTopicData} />
               </div>
             </section>
           )}
@@ -1376,11 +1412,15 @@ function App() {
               </div>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="w-4 h-4 cursor-pointer" />
-                <span>Exclude Repeat Videos Within One Week (Recommended)</span>
+                <span>Exclude Repeat Videos Within One Week</span>
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={excludeMusic} onChange={(e) => setExcludeMusic(e.target.checked)} className="w-4 h-4 cursor-pointer" />
                 <span>Exclude Videos Labeled as Music</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={excludeShorts} onChange={(e) => setExcludeShorts(e.target.checked)} className="w-4 h-4 cursor-pointer" />
+                <span>Exclude Short Videos (3 minutes or less)</span>
               </label>
               <div className="mt-6 flex justify-end">
                 <button type="button" className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500" onClick={closeSettingsModal}>Save Changes</button>
