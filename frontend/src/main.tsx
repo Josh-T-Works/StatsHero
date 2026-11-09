@@ -29,12 +29,12 @@ const RAINBOW_COLORS = [
 ];
 
 const CLOUD_COLORS = [
-  '#FF1744', '#FF9100', '#FFEA00', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
+  '#FF1744', '#FF9100', '#e0cf13', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
   '#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
-  '#F44336', '#FF9800', '#FFEB3B', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#ff7ff0',
-  '#EF5350', '#FFA726', '#FFEE58', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
+  '#F44336', '#FF9800', '#e9d837', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#eb5cda',
+  '#EF5350', '#FFA726', '#e9d736', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
   '#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#f83edf',
-  '#FF0040', '#FF7F00', '#FFD700', '#33FF33', '#00FFFF', '#0000FF', '#8B00FF', '#FF00FF'
+  '#FF0040', '#FF7F00', '#e4c309', '#33FF33', '#00c6c6', '#0000FF', '#8B00FF', '#d500d5'
 ];
 
 const renderActiveShape = (props: PieSectorDataItem) => {
@@ -213,7 +213,7 @@ const TITLE_STOP_WORDS = new Set([
   'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
   'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
   'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
-  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp'
+  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day'
 ]);
 
 const getStableRandomColor = (word: string = "") => {
@@ -251,7 +251,7 @@ const WordCloudChart = ({
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
-      <div className="w-full max-w-7xl h-[120vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
+      <div className="w-full max-w-8xl h-[120vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
         <ParentSize>
           {({ width, height }) => (
             <VisxWordCloud
@@ -1124,8 +1124,8 @@ const processedTokens = tokens.map(token => {
         const lower = token.toLowerCase();
         const cleanLower = lower.replace(/['’]/g, '');
         
-        // Allow words that are 2+ characters OR any number (even single digits)
-        const isCleanFormat = cleanLower.length >= 2 || /^\d+$/.test(cleanLower);
+        // Allow words that are 2+ characters
+        const isCleanFormat = cleanLower.length >= 2 && !/^\d+$/.test(cleanLower);
         const isValid = isCleanFormat && !TITLE_STOP_WORDS.has(cleanLower);
         
         return { original: token, cleanLower, isValid };
