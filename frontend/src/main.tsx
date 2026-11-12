@@ -9,6 +9,10 @@ import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
 import './style.css'
 import heroImg from './assets/hero.png'
+import chartImg from './assets/Chart.png'
+import pie1Img from './assets/Pie1.png'
+import pie2Img from './assets/Pie2.png'
+import wordCloudImg from './assets/WordCloud.png'
 import LogoL from './assets/Logo_L.svg'
 import { is } from '@daypicker/react/locale'
 
@@ -221,12 +225,10 @@ const TITLE_STOP_WORDS = new Set([
   'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day'
 ]);
 
-const getStableRandomColor = (word: string = "") => {
-  let hash = 0;
-  for (let i = 0; i < word.length; i++) {
-    hash = word.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return CLOUD_COLORS[Math.abs(hash) % CLOUD_COLORS.length];
+const START_OFFSET = Math.floor(Math.random() * CLOUD_COLORS.length);
+
+const getCyclicColor = (index: number) => {
+  return CLOUD_COLORS[(index + START_OFFSET) % CLOUD_COLORS.length];
 };
 
 const WordCloudChart = ({
@@ -252,7 +254,7 @@ const WordCloudChart = ({
   }, [data]);
 
   return (
-    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8">
+    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8 mb-20">
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
@@ -265,7 +267,7 @@ const WordCloudChart = ({
               height={height}
               fontSize={(w) => fontScale(w.value)}
               font="Playfair Display, serif" 
-              padding={2}
+              padding={4}
               spiral="archimedean"
               rotate={0}
               random={() => 0.5}
@@ -274,7 +276,7 @@ const WordCloudChart = ({
                 cloudWords.map((w, i) => (
                   <text
                     key={`${w.text}-${i}`}
-                    fill={getStableRandomColor(w.text)}
+                    fill={getCyclicColor(i)}
                     textAnchor="middle"
                     transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
                     fontSize={w.size}
@@ -1327,20 +1329,18 @@ function App() {
           </h1>
 
           <section className="grid items-center gap-12 md:grid-cols-2">
-            <div className="space-y-6 text-left text-lg leading-relaxed">
+            <div className="space-y-6 text-top text-lg leading-relaxed">
               <p>
-                You may be surprised by how much time you spend watching YouTube videos.
-                I sure was, and that's why I built <b>StatsHero</b>!
+                Have you ever wanted a broad snapshot of your YouTube activity? <br />
+                Then you've come to the right place!
                 <br /><br />
-                <b>StatsHero</b> turns your YouTube activity into clear, engaging insights.
-                These include time period comparisons, most watched channels, and much more data 
-                that is tailorable to your own preferences with custom filters. Data is displayed 
-                in a variety of charts and graphs for easy viewing and practical analysis.
-                (Here are some example charts and graphs!)
+                <b>StatsHero</b> turns expansive YouTube activity into clear, engaging insights.
+                These insights are displayed in a variety of charts and illustrations,
+                aiming to give you a simple and diverse viewing experience.
               </p>
               <p>
-                To use <b>StatsHero</b>, you must use Google Takeout to export your YouTube activity,
-                and then you must upload the file called "MyActivity.json" using the button below.{' '}
+                To use <b>StatsHero</b>, you must first use Google Takeout to export your YouTube activity.
+                Then, upload the file called "MyActivity.json" using the button below.{' '}
                 <button
                   ref={helpButtonRef}
                   type="button"
@@ -1352,14 +1352,52 @@ function App() {
               </p>
               <p className="text-sm text-slate-500">
                 Note: <b>StatsHero</b> does not collect your personal data. Your Takeout file
-                is only used to gather YouTube video metadata. Personal data is never stored or shared with third parties.
+                is only used to gather YouTube video metadata. Personal data is never stored or shared with others.
               </p>
             </div>
 
-            <div className="relative mx-auto h-64 w-full max-w-sm">
-              <div className="absolute top-8 left-0 z-0 h-40 w-52 rotate-[-8deg] rounded-xl bg-violet-200 shadow-lg"></div>
-              <div className="absolute top-4 right-4 z-10 h-36 w-48 rotate-[6deg] rounded-xl bg-sky-200 shadow-lg"></div>
-              <img src={heroImg} alt="Placeholder preview" className="absolute bottom-2 left-10 z-20 h-44 w-auto rotate-[3deg] rounded-xl object-cover shadow-xl" />
+            {/* Hero Layout Container */}
+            <div className="mx-auto flex h-90 w-full gap-3">
+              
+              {/* Left section: 45% width */}
+              <div className="flex w-[30%] flex-col justify-between gap-3">
+                {/* Left Div 1: 45% height */}
+                <div className="h-[50%] w-full overflow-hidden">
+                  <img 
+                    src={pie1Img} 
+                    alt="Left layout visual 1" 
+                    className="h-full w-full object-cover" 
+                  />
+                </div>
+                {/* Left Div 2: 45% height */}
+                <div className="h-[50%] w-full overflow-hidden">
+                  <img 
+                    src={pie2Img} 
+                    alt="Left layout visual 2" 
+                    className="h-full w-full object-cover" 
+                  />
+                </div>
+              </div>
+
+              {/* Right section: 55% width */}
+              <div className="flex w-[70%] flex-col gap-3">
+                {/* Right Top div: 40% height */}
+                <div className="h-[40%] w-full overflow-hidden">
+                  <img 
+                    src={chartImg} 
+                    alt="Top layout visual" 
+                    className="h-full w-full object-cover" 
+                  />
+                </div>
+                {/* Right Bottom div: 60% height */}
+                <div className="h-[60%] w-full overflow-hidden">
+                  <img 
+                    src={wordCloudImg} 
+                    alt="Right layout visual" 
+                    className="h-full w-full object-cover" 
+                  />
+                </div>
+              </div>
             </div>
           </section>
 
@@ -1425,6 +1463,18 @@ function App() {
               <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
               <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={longestBingeData} />
               <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
+              <div className="bg-yellow-500 rounded-lg mx-auto max-w-7xl p-6 text-center">
+                <h1 className="text-6xl text-white font-semibold">And that's it!</h1> <br />
+                <p className="text-2xl text-white">
+                  <span className="text-3xl"><b>Thank you</b></span> {' '} 
+                  for visiting my website. I hope you learned something new! :) <br /><br />
+                  If you haven't already, I would highly recommend applying some custom filters.<br />
+                  This can drastically change the visualized data and reveal more unique insights!<br />
+                  You can apply some by pressing the "Customize Filters" button in the top right corner.<br /><br />
+                  <span className="text-3xl"><b>Have a nice day!</b></span><br />
+                  - Josh Thomas
+                </p>
+              </div>
             </div>
           </section>
         )}
@@ -1436,7 +1486,7 @@ function App() {
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-900">How to get your Google Takeout file</h2>
+              <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-900">How to Get Your Google Takeout File</h2>
               <button ref={helpCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeHelpModal}>&times;</button>
             </div>
             <ol className="list-decimal space-y-3 pl-5 text-left text-lg leading-relaxed text-slate-700">
