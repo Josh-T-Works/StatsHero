@@ -29,7 +29,7 @@ const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
 };
 
 const RAINBOW_COLORS = [
-  '#a200ff', '#3300ff', '#009dff', '#20c100', '#e1ce00d5', '#ff7300', '#ff0000', '#ff00ea'
+  '#a200ff', '#3300ff', '#009dff', '#20c100', '#FFD600', '#ff7300', '#ff0000', '#ff00ea'
 ];
 
 const CLOUD_COLORS = [
@@ -158,7 +158,7 @@ const LeaderboardChart = ({
               width={280} // Increased from 180 to give titles more room
               tick={{ fill: '#334155', fontSize: 16, fontWeight: 500 }} 
               // Truncate extremely long video titles so they never push the chart off-screen
-              tickFormatter={(val) => val.length > 35 ? val.substring(0, 35) + '...' : val}
+              tickFormatter={(val) => val.length > 31 ? val.substring(0, 31) + '...' : val}
             />
             <Tooltip 
               cursor={{ fill: '#d0d0d0' }}
@@ -931,8 +931,8 @@ function App() {
   const publishDateData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
     const buckets = {
-      '<1 day ago': 0, '1-7 days ago': 0, '1-4 weeks ago': 0, '1-6 months ago': 0,
-      '6-12 months ago': 0, '1-5 years ago': 0, '5-10 years ago': 0, '10+ years ago': 0,
+      '<1 day old': 0, '1-7 days old': 0, '1-4 weeks old': 0, '1-6 months old': 0,
+      '6-12 months old': 0, '1-5 years old': 0, '5-10 years old': 0, '10+ years old': 0,
     };
     
     filteredData.forEach(video => {
@@ -942,17 +942,17 @@ function App() {
       if (isNaN(pubDate) || isNaN(watchDate) || watchDate < pubDate) return;
       
       const diffDays = (watchDate - pubDate) / (1000 * 60 * 60 * 24);
-      if (diffDays < 1) buckets['<1 day ago']++;
-      else if (diffDays < 7) buckets['1-7 days ago']++;
-      else if (diffDays < 28) buckets['1-4 weeks ago']++;
-      else if (diffDays < 182) buckets['1-6 months ago']++;
-      else if (diffDays < 365) buckets['6-12 months ago']++;
-      else if (diffDays < 1825) buckets['1-5 years ago']++;
-      else if (diffDays < 3650) buckets['5-10 years ago']++;
-      else buckets['10+ years ago']++;
+      if (diffDays < 1) buckets['<1 day old']++;
+      else if (diffDays < 7) buckets['1-7 days old']++;
+      else if (diffDays < 28) buckets['1-4 weeks old']++;
+      else if (diffDays < 182) buckets['1-6 months old']++;
+      else if (diffDays < 365) buckets['6-12 months old']++;
+      else if (diffDays < 1825) buckets['1-5 years old']++;
+      else if (diffDays < 3650) buckets['5-10 years old']++;
+      else buckets['10+ years old']++;
     });
     
-    const labels = ['<1 day ago', '1-7 days ago', '1-4 weeks ago', '1-6 months ago', '6-12 months ago', '1-5 years ago', '5-10 years ago', '10+ years ago'];
+    const labels = ['<1 day old', '1-7 days old', '1-4 weeks old', '1-6 months old', '6-12 months old', '1-5 years old', '5-10 years old', '10+ years old'];
     const colors = ['#fd0000', '#fd5900', '#ff9100', '#00d2d2', '#00a5d2', '#0074d2', '#003cd2', '#0013a6'];
     
     return labels
@@ -1379,6 +1379,8 @@ function App() {
     });
   }, [filteredData]);
 
+  const channelPercent = ((channelMetrics.fiftyPercent / uniqueChannels.size) * 100).toFixed(1);
+
   return (
     <>
       <div className="min-h-svh bg-slate-50 text-slate-700">
@@ -1511,20 +1513,20 @@ function App() {
                 timeFilter={timeFilter}
                 setTimeFilter={setTimeFilter}
               />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched {highestWatchDay?.count} videos on {highestWatchDay?.date}, the most out of any day!</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-rose-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of the videos you've watched are from {channelMetrics.fiftyPercent} different channels!</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-rose-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-rose-500 mr-1.5">{channelPercent}%</b> of total channels!)</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
                 <PieGraph title="When You Watched Videos" data={pieTimeData} />
-                <PieGraph title="Length of Clicked Videos" data={videoLengthData} />
+                <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
               <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
-                <PieGraph title="Video Publish Dates Clicked" data={publishDateData} />
+                <PieGraph title="Age of Videos Watched" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
               </div>
               <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
-              <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={longestBingeData} />
+              <LeaderboardChart title="Longest Channel Binges" data={longestBingeData} />
               <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
               <div className="bg-yellow-500 rounded-lg mx-auto max-w-7xl p-6 text-center">
                 <h1 className="text-6xl text-white font-semibold">And that's it!</h1> <br />
@@ -1571,7 +1573,7 @@ function App() {
               <li>Once it's finished, retrieve the export from your preferred destination and unzip it.</li>
               <li>Go to <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-base text-slate-800">Takeout &gt; My Activity &gt; YouTube &gt; MyActivity.json</code>, and upload that file to the website!</li>
             </ol>
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 flex justify-end border-t pt-4">
               <button type="button" className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400" onClick={closeHelpModal}>Close</button>
             </div>
           </div>
@@ -1592,7 +1594,7 @@ function App() {
               {/* Row 1: Quick filter preset buttons — full width, horizontal */}
               <div>
                 <label className="mb-1 block text-lg font-medium text-slate-700">Custom Date Range</label>
-                <label className="mb-3 block text-md text-slate-500">Select a quick filter button or a range of dates on the calendar to only visualize data from that range.</label>
+                <label className="mb-3 block text-md text-slate-600">Select a quick filter button or a range of dates on the calendar to only visualize data from that range.</label>
                 <div className="flex flex-wrap gap-2">
                   {quickFilters.map((filter) => {
                     const isActive = activeQuickFilter === filter.label;
@@ -1618,7 +1620,7 @@ function App() {
                   <button
                     type="button"
                     aria-pressed={activeQuickFilter === ('Random Week' as any)}
-                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'`}
+                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors border-slate-600 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50`}
                     onClick={handleRandomWeek}
                   >
                     Random Week
@@ -1626,7 +1628,7 @@ function App() {
                   <button
                     type="button"
                     aria-pressed={activeQuickFilter === ('Random Month' as any)}
-                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'`}
+                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors border-slate-600 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50`}
                     onClick={handleRandomMonth}
                   >
                     Random Month
@@ -1664,20 +1666,20 @@ function App() {
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeMusic} onChange={(e) => setExcludeMusic(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">
-                          Exclude Videos Labeled as Music (Recommended)
+                          Exclude Videos Labeled as Music <span className="text-slate-500">(Recommended)</span>
                         </span>
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeShorts} onChange={(e) => setExcludeShorts(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
-                        <span className="text-md text-slate-700">Exclude Short Videos (3 minutes or less)</span>
+                        <span className="text-md text-slate-700">Exclude Short Videos (&lt;3 minutes)</span>
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeLong} onChange={(e) => setExcludeLong(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
-                        <span className="text-md text-slate-700">Exclude Long Videos (90 minutes or more)</span>
+                        <span className="text-md text-slate-700">Exclude Long Videos (&gt;90 minutes)</span>
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
-                        <span className="text-md text-slate-700">Exclude Repeat Videos Within One Week</span>
+                        <span className="text-md text-slate-700">Exclude Repeat Videos Within 1 Week</span>
                       </label>
                     </div>
                   </div>
@@ -1685,7 +1687,6 @@ function App() {
 
               </div>
 
-              {/* Footer */}
               <div className="flex justify-end border-t pt-4">
                 <button type="button" className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500" onClick={closeSettingsModal}>Close</button>
               </div>
