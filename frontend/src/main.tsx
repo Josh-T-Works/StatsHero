@@ -132,7 +132,7 @@ const LeaderboardChart = ({
   const sortedData = [...data].sort((a, b) => b.value - a.value).slice(0, 10);
 
   return (
-    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8">
+    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
         {title}
       </span>
@@ -158,7 +158,7 @@ const LeaderboardChart = ({
               width={280} // Increased from 180 to give titles more room
               tick={{ fill: '#334155', fontSize: 16, fontWeight: 500 }} 
               // Truncate extremely long video titles so they never push the chart off-screen
-              tickFormatter={(val) => val.length > 31 ? val.substring(0, 31) + '...' : val}
+              tickFormatter={(val) => val.length > 25 ? val.substring(0, 25) + '...' : val}
             />
             <Tooltip 
               cursor={{ fill: '#d0d0d0' }}
@@ -280,15 +280,17 @@ const WordCloudChart = ({
   }, [processedData]);
 
   return (
-    <div className="relative w-full flex flex-col items-center p-8">
+    <div className="relative w-full flex flex-col items-center p-8 mt-8 mb-8">
       {title && (
-        <span className="text-4xl font-medium text-slate-700 mb-8">
+        <span className="text-4xl font-medium text-slate-700 mb-2">
           {title}
         </span>
       )}
       
+      <p className="text-xl text-slate-700 font-medium mb-8">(2-3 Word Groups)</p>
+
       {/* FIX 2: Removed flex-1/h-full and gave it a concrete height so ParentSize can measure it */}
-      <div className="relative w-full max-w-8xl h-[1000px] bg-white p-6 mb-20">
+      <div className="relative w-full max-w-8xl h-[1000px] bg-white p-6">
         <ParentSize>
           {({ width, height }) => {
             // Prevent attempting to render D3 before the container is painted
@@ -430,7 +432,7 @@ const IntroStickers = ({
   totalActiveDays: number;
 }) => {
   return (
-    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-20">
+    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-24">
       <h2 className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
         Your stats are ready! Take a look!
       </h2>      
@@ -904,8 +906,8 @@ function App() {
   const videoLengthData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
     const buckets = {
-      '<2 minutes': 0, '2-5 minutes': 0, '5-10 minutes': 0, '10-30 minutes': 0,
-      '30-60 minutes': 0, '1-2 hours': 0, '2-3 hours': 0, '3+ hours': 0,
+      '<2 minutes': 0, '2-5 minutes': 0, '5-10 minutes': 0, '10-20 minutes': 0,
+      '20-60 minutes': 0, '1-2 hours': 0, '2-3 hours': 0, '3+ hours': 0,
     };
     filteredData.forEach(video => {
       if (video.duration == null) return;
@@ -913,14 +915,14 @@ function App() {
       if (minutes < 2) buckets['<2 minutes']++;
       else if (minutes < 5) buckets['2-5 minutes']++;
       else if (minutes < 10) buckets['5-10 minutes']++;
-      else if (minutes < 30) buckets['10-30 minutes']++;
-      else if (minutes < 60) buckets['30-60 minutes']++;
+      else if (minutes < 20) buckets['10-20 minutes']++;
+      else if (minutes < 60) buckets['20-60 minutes']++;
       else if (minutes < 120) buckets['1-2 hours']++;
       else if (minutes < 180) buckets['2-3 hours']++;
       else buckets['3+ hours']++;
     });
     
-    const labels = ['<2 minutes', '2-5 minutes', '5-10 minutes', '10-30 minutes', '30-60 minutes', '1-2 hours', '2-3 hours', '3+ hours'];
+    const labels = ['<2 minutes', '2-5 minutes', '5-10 minutes', '10-20 minutes', '20-60 minutes', '1-2 hours', '2-3 hours', '3+ hours'];
     const colors = ['#16a34a', '#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444', '#b91c1c', '#7f1d1d'];
     
     return labels
@@ -1049,7 +1051,7 @@ function App() {
       let label = '';
       switch (timeFilter) {
         case 'By Day':
-          label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          label = date.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
           break;
         case 'By Week':
           label = `Week of ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
@@ -1261,7 +1263,7 @@ function App() {
       .map(([channel, data]) => {
         let dateString = "";
         if (data.desc) {
-          dateString = `on ${new Date(data.desc).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+          dateString = `on ${new Date(data.desc).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
         }
         return { 
           label: channel, 
@@ -1528,14 +1530,13 @@ function App() {
               <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
               <LeaderboardChart title="Longest Channel Binges" data={longestBingeData} />
               <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
-              <div className="bg-yellow-500 rounded-lg mx-auto max-w-7xl p-6 text-center">
+              <div className="bg-yellow-500 rounded-lg mx-auto max-w-5xl p-6 text-center">
                 <h1 className="text-6xl text-white font-semibold">And that's it!</h1> <br />
                 <p className="text-2xl text-white">
                   <span className="text-3xl"><b>Thank you</b></span> {' '} 
                   for visiting my website. I hope you learned something new! :) <br /><br />
-                  If you haven't already, I would highly recommend applying some custom filters.<br />
-                  This can drastically change the visualized data and reveal more unique insights!<br />
-                  You can apply some by pressing the "Customize Filters" button in the top right corner.<br /><br />
+                  If you haven't already, I highly recommend applying some custom filters (top right corner).<br />
+                  They can drastically change the visualized data and reveal more unique insights!<br /><br />
                   <span className="text-3xl"><b>Have a nice day!</b></span><br />
                   - Josh Thomas
                 </p>
@@ -1585,7 +1586,7 @@ function App() {
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="settings-title" className="text-4xl">Customize Filters</h2>
+              <h2 id="settings-title" className="text-3xl font-semibold text-slate-900">Customize Filters</h2>
               <button ref={settingsCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
             </div>
 
@@ -1640,7 +1641,7 @@ function App() {
               <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-10">
 
                 {/* Calendar */}
-                <div className="flex-shrink-0">
+                <div className="relative flex-shrink-0">
                   <DayPicker
                     mode="range"
                     captionLayout="dropdown"
@@ -1652,15 +1653,15 @@ function App() {
                     fixedWeeks
                   />
                   {selectedRange?.from && selectedRange.to && (
-                    <p className="mt-2 text-md font-medium text-slate-700" aria-live="polite">
-                      Selected Range: {rangeDateFormatter.format(selectedRange.from)} – {rangeDateFormatter.format(selectedRange.to)}
+                    <p className="absolute -bottom-0 left-0 whitespace-nowrap mt-2 text-md font-medium text-slate-700" aria-live="polite">
+                      <b className="mr-1.5">Selected Date Range:</b> {rangeDateFormatter.format(selectedRange.from)} – {rangeDateFormatter.format(selectedRange.to)}
                     </p>
                   )}
                 </div>
 
                 {/* Additional Settings */}
                 <div className="flex flex-1 flex-col gap-4 pt-1">
-                  <div>
+                  <div className="fixed">
                     <p className="mb-3 text-lg font-medium text-slate-700">Additional Settings</p>
                     <div className="flex flex-col gap-3">
                       <label className="flex items-start gap-3">
