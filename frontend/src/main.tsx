@@ -60,7 +60,7 @@ const renderActiveShape = (props: PieSectorDataItem) => {
 
   return (
     <g>
-      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-lg">
+      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-xl">
         {(payload as any).name}
       </text>
       <Sector
@@ -73,18 +73,19 @@ const renderActiveShape = (props: PieSectorDataItem) => {
       />
       <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
       <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
-      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#333" className="font-medium">
-        {`${value} views`}
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#334155" className="font-medium text-lg">
+        {`${value} `}
+        <tspan className="text-sm">views</tspan>
       </text>
-      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-sm">
-        {`(Rate ${((percent ?? 0) * 100).toFixed(2)}%)`}
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-lg">
+        {`(${((percent ?? 0) * 100).toFixed(2)}%)`}
       </text>
     </g>
   );
 };
 
 const PieGraph = ({
-  title = "Device Breakdown (Preview)",
+  title,
   data,
 }: {
   title?: string;
@@ -155,13 +156,24 @@ const LeaderboardChart = ({
               axisLine={true} 
               tickLine={false} 
               width={280} // Increased from 180 to give titles more room
-              tick={{ fill: '#475569', fontSize: 15, fontWeight: 500 }} 
+              tick={{ fill: '#334155', fontSize: 16, fontWeight: 500 }} 
               // Truncate extremely long video titles so they never push the chart off-screen
               tickFormatter={(val) => val.length > 35 ? val.substring(0, 35) + '...' : val}
             />
             <Tooltip 
-              cursor={{ fill: '#f1f5f9' }}
-              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+              cursor={{ fill: '#d0d0d0' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
+              labelStyle={{
+                color: '#475569', 
+                fontWeight: 600,
+                fontSize: 18
+              }}
+              // 2. Color for the "Times Watched: <value>" text below it
+              itemStyle={{
+                color: '#334155', 
+                fontWeight: 600,
+                fontSize: 18
+              }}
             />
             {/* Replaced fixed barSize with maxBarSize to allow responsive spacing without overlapping */}
             <Bar dataKey="value" name="Times Watched" radius={[0, 4, 4, 0]} maxBarSize={48}>
@@ -177,7 +189,7 @@ const LeaderboardChart = ({
               <LabelList 
                 dataKey={(row: any) => row.value} 
                 position="right" 
-                fill="#475569" 
+                fill="#334155" 
                 offset={12} 
                 fontSize={16} 
                 fontWeight={600} 
@@ -222,73 +234,96 @@ const TITLE_STOP_WORDS = new Set([
   'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
   'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
   'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
-  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day'
+  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou'
 ]);
-
-const START_OFFSET = Math.floor(Math.random() * CLOUD_COLORS.length);
-
-const getCyclicColor = (index: number) => {
-  return CLOUD_COLORS[(index + START_OFFSET) % CLOUD_COLORS.length];
-};
 
 const WordCloudChart = ({
   title = "Top Topics (Preview)",
   data,
+  maxWords = 300,
 }: {
   title?: string;
   data: WordCloudDatum[];
+  maxWords?: number;
 }) => {
+  const startOffset = useMemo(() => Math.floor(Math.random() * CLOUD_COLORS.length), []);
+
+  const getCyclicColor = (index: number) => {
+    return CLOUD_COLORS[(index + startOffset) % CLOUD_COLORS.length];
+  };
+
+  // FIX 1: Deep-copy the objects so D3 doesn't corrupt your original data
+  const processedData = useMemo(() => {
+    if (!data) return [];
+    return data
+      .map(w => ({ text: w.text, value: w.value })) // <-- Cloning the actual objects!
+      .sort((a, b) => b.value - a.value)
+      .slice(0, maxWords);
+  }, [data, maxWords]);
+
   const fontScale = useMemo(() => {
-    if (!data || data.length === 0) return () => 20;
-    const values = data.map((word) => word.value);
+    if (processedData.length === 0) return () => 20;
+    
+    const values = processedData.map((word) => word.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
+    
     if (min === max || !isFinite(min) || !isFinite(max)) {
       return () => 20;
     }
+    
     return scalePower({
       domain: [min, max],
       range: [20, 80],
       exponent: 0.5
     });
-  }, [data]);
+  }, [processedData]);
 
   return (
-    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8 mb-20">
-      <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
-        {title}
-      </span>
-      <div className="w-full max-w-8xl h-[120vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
+    <div className="relative w-full flex flex-col items-center p-8">
+      {title && (
+        <span className="text-4xl font-medium text-slate-700 mb-8">
+          {title}
+        </span>
+      )}
+      
+      {/* FIX 2: Removed flex-1/h-full and gave it a concrete height so ParentSize can measure it */}
+      <div className="relative w-full max-w-8xl h-[1000px] bg-white p-6 mb-20">
         <ParentSize>
-          {({ width, height }) => (
-            <VisxWordCloud
-              words={data}
-              width={width}
-              height={height}
-              fontSize={(w) => fontScale(w.value)}
-              font="Playfair Display, serif" 
-              padding={4}
-              spiral="archimedean"
-              rotate={0}
-              random={() => 0.5}
-            >
-              {(cloudWords) =>
-                cloudWords.map((w, i) => (
-                  <text
-                    key={`${w.text}-${i}`}
-                    fill={getCyclicColor(i)}
-                    textAnchor="middle"
-                    transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
-                    fontSize={w.size}
-                    fontFamily={w.font}
-                    className="font-semibold"
-                  >
-                    {w.text}
-                  </text>
-                ))
-              }
-            </VisxWordCloud>
-          )}
+          {({ width, height }) => {
+            // Prevent attempting to render D3 before the container is painted
+            if (width < 10 || height < 10) return null; 
+
+            return (
+              <VisxWordCloud
+                words={processedData}
+                width={width}
+                height={height}
+                fontSize={(w) => fontScale(w.value)}
+                font="Playfair Display, serif" 
+                padding={2}
+                spiral="archimedean"
+                rotate={0}
+                random={() => 0.5}
+              >
+                {(cloudWords) =>
+                  cloudWords.map((w, i) => (
+                    <text
+                      key={w.text} 
+                      fill={getCyclicColor(i)}
+                      textAnchor="middle"
+                      transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
+                      fontSize={w.size}
+                      fontFamily={w.font}
+                      className="font-semibold transition-all duration-300"
+                    >
+                      {w.text}
+                    </text>
+                  ))
+                }
+              </VisxWordCloud>
+            );
+          }}
         </ParentSize>
       </div>
     </div>
@@ -396,7 +431,7 @@ const IntroStickers = ({
 }) => {
   return (
     <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-20">
-      <h2 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight mb-6">
+      <h2 className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
         Your stats are ready! Take a look!
       </h2>      
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
@@ -459,7 +494,7 @@ const BarGraph = ({
   setTimeFilter?: (filter: TimeFilter) => void;
 }) => {
   return (
-    <div className="relative flex w-full flex-col items-center justify-center bg-white py-4">
+    <div className="relative flex w-full flex-col items-center justify-center bg-white">
       <span className="mb-2 text-4xl font-medium text-slate-700">
         {title}
       </span>
@@ -474,8 +509,8 @@ const BarGraph = ({
                 aria-pressed={isActive}
                 className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-blue-500 bg-transparent text-blue-600 hover:bg-blue-50'
+                    ? 'border-blue-500 bg-blue-500 text-white'
+                    : 'border-blue-500 bg-transparent text-blue-500 hover:bg-blue-50'
                 }`}
                 onClick={() => setTimeFilter(interval)}
               >
@@ -488,10 +523,10 @@ const BarGraph = ({
       <div className="h-[70vh] w-full max-w-8xl bg-white px-4 pb-2 pt-0">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#64748B" />
             <XAxis 
               dataKey="label" 
-              tick={{ fill: '#45556c', fontSize: 16 }} 
+              tick={{ fill: '#334155', fontSize: 16 }} 
               tickLine={false}
               axisLine={true} 
               angle={-45} 
@@ -499,8 +534,10 @@ const BarGraph = ({
               height={80}
               tickFormatter={(val) => val.length > 20 ? val.substring(0, 20) + '...' : val}
             />
-            <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+            <YAxis tick={{ fill: '#334155' }} tickLine={false} axisLine={false} />
+            <Tooltip 
+              cursor={{ fill: '#d0d0d0' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', fontSize: 18, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
             <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -1259,11 +1296,15 @@ function App() {
 
       const tokens = cleanTitle.match(tokenRegex);
       if (!tokens) continue;
-
+      
       const seenInTitle = new Set<string>();
       const recordPhrase = (cleanKey: string, originalCasing: string) => {
+        // Safety check to ensure there is at least one letter
+        if (!/[a-zA-Z]/.test(cleanKey)) return;
+
         if (seenInTitle.has(cleanKey)) return;
         seenInTitle.add(cleanKey);
+        
         const existing = wordMap.get(cleanKey);
         if (existing) {
           existing.count += 1;
@@ -1279,20 +1320,42 @@ function App() {
         const lower = token.toLowerCase();
         const cleanLower = lower.replace(/['’]/g, '');
         
-        // Allow words that are 2+ characters
-        const isCleanFormat = cleanLower.length >= 2 && !/^\d+$/.test(cleanLower);
+        // Allow words >= 2 chars or specific 1-char words ('a', 'i'), but EXCLUDE pure numbers
+        const isWordLength = cleanLower.length >= 2 || cleanLower === 'a' || cleanLower === 'i';
+        const isCleanFormat = isWordLength && !/^\d+$/.test(cleanLower); 
+        
         const isValid = isCleanFormat && !TITLE_STOP_WORDS.has(cleanLower);
         
-        return { original: token, cleanLower, isValid };
+        return { original: token, cleanLower, isValid, isCleanFormat };
       });
 
       for (let j = 0; j < processedTokens.length - 1; j++) {
         const current = processedTokens[j];
+        
+        // First word must always be a valid anchor (not a stop word)
+        if (!current.isValid) continue;
+
         const next = processedTokens[j + 1];
-        if (current.isValid && next.isValid) {
+        
+        // 1. Extract 2-Word Phrase (Bigram)
+        if (next.isValid) {
           const bigramLower = `${current.cleanLower} ${next.cleanLower}`;
           const bigramOriginal = `${current.original} ${next.original}`;
           recordPhrase(bigramLower, bigramOriginal);
+        }
+
+        // 2. Extract 3-Word Phrase (Trigram) ONLY if the middle word is a stop word
+        if (j + 2 < processedTokens.length) {
+          const third = processedTokens[j + 2];
+          
+          // Middle word must be clean AND explicitly in the stop words list. Third word must be an anchor.
+          const isMiddleStopWord = next.isCleanFormat && TITLE_STOP_WORDS.has(next.cleanLower);
+          
+          if (isMiddleStopWord && third.isValid) {
+            const trigramLower = `${current.cleanLower} ${next.cleanLower} ${third.cleanLower}`;
+            const trigramOriginal = `${current.original} ${next.original} ${third.original}`;
+            recordPhrase(trigramLower, trigramOriginal);
+          }
         }
       }
     }
@@ -1324,7 +1387,7 @@ function App() {
         </header>
 
         <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
-          <h1 className="mb-10 text-center text-6xl font-semibold tracking-tight text-slate-900">
+          <h1 className="mb-10 text-center text-6xl font-semibold text-slate-900">
             Welcome to StatsHero!
           </h1>
 
@@ -1442,20 +1505,20 @@ function App() {
                 totalActiveDays={totalActiveDays}
               />
               <BarGraph 
-                title="Number of Videos" 
+                title="Number of Videos Watched" 
                 data={chartData} 
                 showIntervalTabs 
                 timeFilter={timeFilter}
                 setTimeFilter={setTimeFilter}
               />
-              <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: You watched {highestWatchDay?.count} videos on {highestWatchDay?.date}, the most out of any day!</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched {highestWatchDay?.count} videos on {highestWatchDay?.date}, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
-              <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: Over half of the videos you've watched are from {channelMetrics.fiftyPercent} different channels!</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of the videos you've watched are from {channelMetrics.fiftyPercent} different channels!</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
                 <PieGraph title="When You Watched Videos" data={pieTimeData} />
                 <PieGraph title="Length of Clicked Videos" data={videoLengthData} />
               </div>
-              <span className="mt-1 mb-10 flex justify-center text-lg font-medium text-slate-600">(Hover over the pie charts to see their data!)</span>
+              <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
                 <PieGraph title="Video Publish Dates Clicked" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
