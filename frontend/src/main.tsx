@@ -29,7 +29,7 @@ const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
 };
 
 const RAINBOW_COLORS = [
-  '#a200ff', '#3300ff', '#009dff', '#20c100', '#e1ce00d5', '#ff7300', '#ff0000', '#ff00ea'
+  '#a200ff', '#3300ff', '#009dff', '#20c100', '#FFD600', '#ff7300', '#ff0000', '#ff00ea'
 ];
 
 const CLOUD_COLORS = [
@@ -60,7 +60,7 @@ const renderActiveShape = (props: PieSectorDataItem) => {
 
   return (
     <g>
-      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-lg">
+      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-xl">
         {(payload as any).name}
       </text>
       <Sector
@@ -73,18 +73,19 @@ const renderActiveShape = (props: PieSectorDataItem) => {
       />
       <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
       <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
-      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#333" className="font-medium">
-        {`${value} views`}
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#334155" className="font-medium text-lg">
+        {`${value} `}
+        <tspan className="text-sm">views</tspan>
       </text>
-      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-sm">
-        {`(Rate ${((percent ?? 0) * 100).toFixed(2)}%)`}
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-lg">
+        {`(${((percent ?? 0) * 100).toFixed(2)}%)`}
       </text>
     </g>
   );
 };
 
 const PieGraph = ({
-  title = "Device Breakdown (Preview)",
+  title,
   data,
 }: {
   title?: string;
@@ -155,13 +156,24 @@ const LeaderboardChart = ({
               axisLine={true} 
               tickLine={false} 
               width={280} // Increased from 180 to give titles more room
-              tick={{ fill: '#475569', fontSize: 15, fontWeight: 500 }} 
+              tick={{ fill: '#334155', fontSize: 16, fontWeight: 500 }} 
               // Truncate extremely long video titles so they never push the chart off-screen
-              tickFormatter={(val) => val.length > 35 ? val.substring(0, 35) + '...' : val}
+              tickFormatter={(val) => val.length > 31 ? val.substring(0, 31) + '...' : val}
             />
             <Tooltip 
-              cursor={{ fill: '#f1f5f9' }}
-              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+              cursor={{ fill: '#d0d0d0' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
+              labelStyle={{
+                color: '#475569', 
+                fontWeight: 600,
+                fontSize: 18
+              }}
+              // 2. Color for the "Times Watched: <value>" text below it
+              itemStyle={{
+                color: '#334155', 
+                fontWeight: 600,
+                fontSize: 18
+              }}
             />
             {/* Replaced fixed barSize with maxBarSize to allow responsive spacing without overlapping */}
             <Bar dataKey="value" name="Times Watched" radius={[0, 4, 4, 0]} maxBarSize={48}>
@@ -177,7 +189,7 @@ const LeaderboardChart = ({
               <LabelList 
                 dataKey={(row: any) => row.value} 
                 position="right" 
-                fill="#475569" 
+                fill="#334155" 
                 offset={12} 
                 fontSize={16} 
                 fontWeight={600} 
@@ -222,73 +234,96 @@ const TITLE_STOP_WORDS = new Set([
   'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
   'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
   'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
-  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day'
+  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou'
 ]);
-
-const START_OFFSET = Math.floor(Math.random() * CLOUD_COLORS.length);
-
-const getCyclicColor = (index: number) => {
-  return CLOUD_COLORS[(index + START_OFFSET) % CLOUD_COLORS.length];
-};
 
 const WordCloudChart = ({
   title = "Top Topics (Preview)",
   data,
+  maxWords = 300,
 }: {
   title?: string;
   data: WordCloudDatum[];
+  maxWords?: number;
 }) => {
+  const startOffset = useMemo(() => Math.floor(Math.random() * CLOUD_COLORS.length), []);
+
+  const getCyclicColor = (index: number) => {
+    return CLOUD_COLORS[(index + startOffset) % CLOUD_COLORS.length];
+  };
+
+  // FIX 1: Deep-copy the objects so D3 doesn't corrupt your original data
+  const processedData = useMemo(() => {
+    if (!data) return [];
+    return data
+      .map(w => ({ text: w.text, value: w.value })) // <-- Cloning the actual objects!
+      .sort((a, b) => b.value - a.value)
+      .slice(0, maxWords);
+  }, [data, maxWords]);
+
   const fontScale = useMemo(() => {
-    if (!data || data.length === 0) return () => 20;
-    const values = data.map((word) => word.value);
+    if (processedData.length === 0) return () => 20;
+    
+    const values = processedData.map((word) => word.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
+    
     if (min === max || !isFinite(min) || !isFinite(max)) {
       return () => 20;
     }
+    
     return scalePower({
       domain: [min, max],
       range: [20, 80],
       exponent: 0.5
     });
-  }, [data]);
+  }, [processedData]);
 
   return (
-    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center p-8 mb-20">
-      <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
-        {title}
-      </span>
-      <div className="w-full max-w-8xl h-[120vh] mt-12 bg-white p-6 rounded-xl flex items-center justify-center">
+    <div className="relative w-full flex flex-col items-center p-8">
+      {title && (
+        <span className="text-4xl font-medium text-slate-700 mb-8">
+          {title}
+        </span>
+      )}
+      
+      {/* FIX 2: Removed flex-1/h-full and gave it a concrete height so ParentSize can measure it */}
+      <div className="relative w-full max-w-8xl h-[1000px] bg-white p-6 mb-20">
         <ParentSize>
-          {({ width, height }) => (
-            <VisxWordCloud
-              words={data}
-              width={width}
-              height={height}
-              fontSize={(w) => fontScale(w.value)}
-              font="Playfair Display, serif" 
-              padding={4}
-              spiral="archimedean"
-              rotate={0}
-              random={() => 0.5}
-            >
-              {(cloudWords) =>
-                cloudWords.map((w, i) => (
-                  <text
-                    key={`${w.text}-${i}`}
-                    fill={getCyclicColor(i)}
-                    textAnchor="middle"
-                    transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
-                    fontSize={w.size}
-                    fontFamily={w.font}
-                    className="font-semibold"
-                  >
-                    {w.text}
-                  </text>
-                ))
-              }
-            </VisxWordCloud>
-          )}
+          {({ width, height }) => {
+            // Prevent attempting to render D3 before the container is painted
+            if (width < 10 || height < 10) return null; 
+
+            return (
+              <VisxWordCloud
+                words={processedData}
+                width={width}
+                height={height}
+                fontSize={(w) => fontScale(w.value)}
+                font="Playfair Display, serif" 
+                padding={2}
+                spiral="archimedean"
+                rotate={0}
+                random={() => 0.5}
+              >
+                {(cloudWords) =>
+                  cloudWords.map((w, i) => (
+                    <text
+                      key={w.text} 
+                      fill={getCyclicColor(i)}
+                      textAnchor="middle"
+                      transform={`translate(${w.x}, ${w.y}) rotate(${w.rotate})`}
+                      fontSize={w.size}
+                      fontFamily={w.font}
+                      className="font-semibold transition-all duration-300"
+                    >
+                      {w.text}
+                    </text>
+                  ))
+                }
+              </VisxWordCloud>
+            );
+          }}
         </ParentSize>
       </div>
     </div>
@@ -396,7 +431,7 @@ const IntroStickers = ({
 }) => {
   return (
     <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-20">
-      <h2 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight mb-6">
+      <h2 className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
         Your stats are ready! Take a look!
       </h2>      
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
@@ -459,7 +494,7 @@ const BarGraph = ({
   setTimeFilter?: (filter: TimeFilter) => void;
 }) => {
   return (
-    <div className="relative flex w-full flex-col items-center justify-center bg-white py-4">
+    <div className="relative flex w-full flex-col items-center justify-center bg-white">
       <span className="mb-2 text-4xl font-medium text-slate-700">
         {title}
       </span>
@@ -474,8 +509,8 @@ const BarGraph = ({
                 aria-pressed={isActive}
                 className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-blue-500 bg-transparent text-blue-600 hover:bg-blue-50'
+                    ? 'border-blue-500 bg-blue-500 text-white'
+                    : 'border-blue-500 bg-transparent text-blue-500 hover:bg-blue-50'
                 }`}
                 onClick={() => setTimeFilter(interval)}
               >
@@ -488,10 +523,10 @@ const BarGraph = ({
       <div className="h-[70vh] w-full max-w-8xl bg-white px-4 pb-2 pt-0">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#64748B" />
             <XAxis 
               dataKey="label" 
-              tick={{ fill: '#45556c', fontSize: 16 }} 
+              tick={{ fill: '#334155', fontSize: 16 }} 
               tickLine={false}
               axisLine={true} 
               angle={-45} 
@@ -499,8 +534,10 @@ const BarGraph = ({
               height={80}
               tickFormatter={(val) => val.length > 20 ? val.substring(0, 20) + '...' : val}
             />
-            <YAxis tick={{ fill: '#64748B' }} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+            <YAxis tick={{ fill: '#334155' }} tickLine={false} axisLine={false} />
+            <Tooltip 
+              cursor={{ fill: '#d0d0d0' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', fontSize: 18, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
             <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -894,8 +931,8 @@ function App() {
   const publishDateData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
     const buckets = {
-      '<1 day ago': 0, '1-7 days ago': 0, '1-4 weeks ago': 0, '1-6 months ago': 0,
-      '6-12 months ago': 0, '1-5 years ago': 0, '5-10 years ago': 0, '10+ years ago': 0,
+      '<1 day old': 0, '1-7 days old': 0, '1-4 weeks old': 0, '1-6 months old': 0,
+      '6-12 months old': 0, '1-5 years old': 0, '5-10 years old': 0, '10+ years old': 0,
     };
     
     filteredData.forEach(video => {
@@ -905,17 +942,17 @@ function App() {
       if (isNaN(pubDate) || isNaN(watchDate) || watchDate < pubDate) return;
       
       const diffDays = (watchDate - pubDate) / (1000 * 60 * 60 * 24);
-      if (diffDays < 1) buckets['<1 day ago']++;
-      else if (diffDays < 7) buckets['1-7 days ago']++;
-      else if (diffDays < 28) buckets['1-4 weeks ago']++;
-      else if (diffDays < 182) buckets['1-6 months ago']++;
-      else if (diffDays < 365) buckets['6-12 months ago']++;
-      else if (diffDays < 1825) buckets['1-5 years ago']++;
-      else if (diffDays < 3650) buckets['5-10 years ago']++;
-      else buckets['10+ years ago']++;
+      if (diffDays < 1) buckets['<1 day old']++;
+      else if (diffDays < 7) buckets['1-7 days old']++;
+      else if (diffDays < 28) buckets['1-4 weeks old']++;
+      else if (diffDays < 182) buckets['1-6 months old']++;
+      else if (diffDays < 365) buckets['6-12 months old']++;
+      else if (diffDays < 1825) buckets['1-5 years old']++;
+      else if (diffDays < 3650) buckets['5-10 years old']++;
+      else buckets['10+ years old']++;
     });
     
-    const labels = ['<1 day ago', '1-7 days ago', '1-4 weeks ago', '1-6 months ago', '6-12 months ago', '1-5 years ago', '5-10 years ago', '10+ years ago'];
+    const labels = ['<1 day old', '1-7 days old', '1-4 weeks old', '1-6 months old', '6-12 months old', '1-5 years old', '5-10 years old', '10+ years old'];
     const colors = ['#fd0000', '#fd5900', '#ff9100', '#00d2d2', '#00a5d2', '#0074d2', '#003cd2', '#0013a6'];
     
     return labels
@@ -1259,11 +1296,15 @@ function App() {
 
       const tokens = cleanTitle.match(tokenRegex);
       if (!tokens) continue;
-
+      
       const seenInTitle = new Set<string>();
       const recordPhrase = (cleanKey: string, originalCasing: string) => {
+        // Safety check to ensure there is at least one letter
+        if (!/[a-zA-Z]/.test(cleanKey)) return;
+
         if (seenInTitle.has(cleanKey)) return;
         seenInTitle.add(cleanKey);
+        
         const existing = wordMap.get(cleanKey);
         if (existing) {
           existing.count += 1;
@@ -1279,20 +1320,42 @@ function App() {
         const lower = token.toLowerCase();
         const cleanLower = lower.replace(/['’]/g, '');
         
-        // Allow words that are 2+ characters
-        const isCleanFormat = cleanLower.length >= 2 && !/^\d+$/.test(cleanLower);
+        // Allow words >= 2 chars or specific 1-char words ('a', 'i'), but EXCLUDE pure numbers
+        const isWordLength = cleanLower.length >= 2 || cleanLower === 'a' || cleanLower === 'i';
+        const isCleanFormat = isWordLength && !/^\d+$/.test(cleanLower); 
+        
         const isValid = isCleanFormat && !TITLE_STOP_WORDS.has(cleanLower);
         
-        return { original: token, cleanLower, isValid };
+        return { original: token, cleanLower, isValid, isCleanFormat };
       });
 
       for (let j = 0; j < processedTokens.length - 1; j++) {
         const current = processedTokens[j];
+        
+        // First word must always be a valid anchor (not a stop word)
+        if (!current.isValid) continue;
+
         const next = processedTokens[j + 1];
-        if (current.isValid && next.isValid) {
+        
+        // 1. Extract 2-Word Phrase (Bigram)
+        if (next.isValid) {
           const bigramLower = `${current.cleanLower} ${next.cleanLower}`;
           const bigramOriginal = `${current.original} ${next.original}`;
           recordPhrase(bigramLower, bigramOriginal);
+        }
+
+        // 2. Extract 3-Word Phrase (Trigram) ONLY if the middle word is a stop word
+        if (j + 2 < processedTokens.length) {
+          const third = processedTokens[j + 2];
+          
+          // Middle word must be clean AND explicitly in the stop words list. Third word must be an anchor.
+          const isMiddleStopWord = next.isCleanFormat && TITLE_STOP_WORDS.has(next.cleanLower);
+          
+          if (isMiddleStopWord && third.isValid) {
+            const trigramLower = `${current.cleanLower} ${next.cleanLower} ${third.cleanLower}`;
+            const trigramOriginal = `${current.original} ${next.original} ${third.original}`;
+            recordPhrase(trigramLower, trigramOriginal);
+          }
         }
       }
     }
@@ -1316,6 +1379,8 @@ function App() {
     });
   }, [filteredData]);
 
+  const channelPercent = ((channelMetrics.fiftyPercent / uniqueChannels.size) * 100).toFixed(1);
+
   return (
     <>
       <div className="min-h-svh bg-slate-50 text-slate-700">
@@ -1324,7 +1389,7 @@ function App() {
         </header>
 
         <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
-          <h1 className="mb-10 text-center text-6xl font-semibold tracking-tight text-slate-900">
+          <h1 className="mb-10 text-center text-6xl font-semibold text-slate-900">
             Welcome to StatsHero!
           </h1>
 
@@ -1442,26 +1507,26 @@ function App() {
                 totalActiveDays={totalActiveDays}
               />
               <BarGraph 
-                title="Number of Videos" 
+                title="Number of Videos Watched" 
                 data={chartData} 
                 showIntervalTabs 
                 timeFilter={timeFilter}
                 setTimeFilter={setTimeFilter}
               />
-              <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: You watched {highestWatchDay?.count} videos on {highestWatchDay?.date}, the most out of any day!</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-rose-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
-              <span className="mt-1 mb-40 flex justify-center text-lg font-medium text-slate-600">Fun Fact: Over half of the videos you've watched are from {channelMetrics.fiftyPercent} different channels!</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-rose-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-rose-500 mr-1.5">{channelPercent}%</b> of total channels!)</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
                 <PieGraph title="When You Watched Videos" data={pieTimeData} />
-                <PieGraph title="Length of Clicked Videos" data={videoLengthData} />
+                <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
-              <span className="mt-1 mb-10 flex justify-center text-lg font-medium text-slate-600">(Hover over the pie charts to see their data!)</span>
+              <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
-                <PieGraph title="Video Publish Dates Clicked" data={publishDateData} />
+                <PieGraph title="Age of Videos Watched" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
               </div>
               <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
-              <LeaderboardChart title="Longest Binges (Streak of Videos by the Same Channel)" data={longestBingeData} />
+              <LeaderboardChart title="Longest Channel Binges" data={longestBingeData} />
               <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
               <div className="bg-yellow-500 rounded-lg mx-auto max-w-7xl p-6 text-center">
                 <h1 className="text-6xl text-white font-semibold">And that's it!</h1> <br />
@@ -1508,7 +1573,7 @@ function App() {
               <li>Once it's finished, retrieve the export from your preferred destination and unzip it.</li>
               <li>Go to <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-base text-slate-800">Takeout &gt; My Activity &gt; YouTube &gt; MyActivity.json</code>, and upload that file to the website!</li>
             </ol>
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 flex justify-end border-t pt-4">
               <button type="button" className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400" onClick={closeHelpModal}>Close</button>
             </div>
           </div>
@@ -1529,7 +1594,7 @@ function App() {
               {/* Row 1: Quick filter preset buttons — full width, horizontal */}
               <div>
                 <label className="mb-1 block text-lg font-medium text-slate-700">Custom Date Range</label>
-                <label className="mb-3 block text-md text-slate-500">Select a quick filter button or a range of dates on the calendar to only visualize data from that range.</label>
+                <label className="mb-3 block text-md text-slate-600">Select a quick filter button or a range of dates on the calendar to only visualize data from that range.</label>
                 <div className="flex flex-wrap gap-2">
                   {quickFilters.map((filter) => {
                     const isActive = activeQuickFilter === filter.label;
@@ -1555,7 +1620,7 @@ function App() {
                   <button
                     type="button"
                     aria-pressed={activeQuickFilter === ('Random Week' as any)}
-                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'`}
+                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors border-slate-600 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50`}
                     onClick={handleRandomWeek}
                   >
                     Random Week
@@ -1563,7 +1628,7 @@ function App() {
                   <button
                     type="button"
                     aria-pressed={activeQuickFilter === ('Random Month' as any)}
-                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'`}
+                    className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors border-slate-600 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50`}
                     onClick={handleRandomMonth}
                   >
                     Random Month
@@ -1601,20 +1666,20 @@ function App() {
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeMusic} onChange={(e) => setExcludeMusic(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">
-                          Exclude Videos Labeled as Music (Recommended)
+                          Exclude Videos Labeled as Music <span className="text-slate-500">(Recommended)</span>
                         </span>
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeShorts} onChange={(e) => setExcludeShorts(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
-                        <span className="text-md text-slate-700">Exclude Short Videos (3 minutes or less)</span>
+                        <span className="text-md text-slate-700">Exclude Short Videos (&lt;3 minutes)</span>
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeLong} onChange={(e) => setExcludeLong(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
-                        <span className="text-md text-slate-700">Exclude Long Videos (90 minutes or more)</span>
+                        <span className="text-md text-slate-700">Exclude Long Videos (&gt;90 minutes)</span>
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
-                        <span className="text-md text-slate-700">Exclude Repeat Videos Within One Week</span>
+                        <span className="text-md text-slate-700">Exclude Repeat Videos Within 1 Week</span>
                       </label>
                     </div>
                   </div>
@@ -1622,7 +1687,6 @@ function App() {
 
               </div>
 
-              {/* Footer */}
               <div className="flex justify-end border-t pt-4">
                 <button type="button" className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500" onClick={closeSettingsModal}>Close</button>
               </div>
