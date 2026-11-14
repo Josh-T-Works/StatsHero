@@ -1219,14 +1219,15 @@ function App() {
       }));
   }, [filteredData]);
 
-  const longestBingeData = useMemo(() => {
+const longestBingeData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
-    // Updated Map to store both the highest streak and its start date
-    const channelStreaks = new Map<string, { maxStreak: number; desc: string }>();
+    // Updated Map to store the highest streak, its start date, and the starting video title
+    const channelStreaks = new Map<string, { maxStreak: number; desc: string; startTitle: string }>();
 
     let currentChannel: string | null = null;
     let currentStreak = 0;
     let currentStartDate: string | null = null;
+    let currentStartTitle: string | null = null;
 
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
@@ -1234,30 +1235,48 @@ function App() {
       const isAd = !!video.details || !channelName || channelName === "Unknown Channel" || channelName.trim() === "";
 
       if (isAd) continue; 
+      
+      let cleanTitle = video.title || "Unknown Video";
+      if (cleanTitle.startsWith("Watched ")) {
+        cleanTitle = cleanTitle.substring(8);
+      }
 
       if (channelName === currentChannel) {
         currentStreak += 1;
+        // Updating these continuously on a match ensures that by the end of the streak, 
+        // we have captured the chronologically first video watched (the oldest one in the binge).
+        currentStartDate = video.time || null;
+        currentStartTitle = cleanTitle;
       } else {
         if (currentChannel && currentStreak > 0) {
           const existing = channelStreaks.get(currentChannel);
           if (!existing || currentStreak > existing.maxStreak) {
-            channelStreaks.set(currentChannel, { maxStreak: currentStreak, desc: currentStartDate || '' });
+            channelStreaks.set(currentChannel, { 
+              maxStreak: currentStreak, 
+              desc: currentStartDate || '',
+              startTitle: currentStartTitle || ''
+            });
           }
         }
         currentChannel = channelName;
         currentStreak = 1;
         currentStartDate = video.time || null; // Capture the start date of the new streak
+        currentStartTitle = cleanTitle;        // Capture the start title of the new streak
       }
     }
 
     if (currentChannel && currentStreak > 0) {
       const existing = channelStreaks.get(currentChannel);
       if (!existing || currentStreak > existing.maxStreak) {
-        channelStreaks.set(currentChannel, { maxStreak: currentStreak, desc: currentStartDate || '' });
+        channelStreaks.set(currentChannel, { 
+          maxStreak: currentStreak, 
+          desc: currentStartDate || '',
+          startTitle: currentStartTitle || ''
+        });
       }
     }
 
-    return Array.from(channelStreaks.entries())
+  return Array.from(channelStreaks.entries())
       .sort((a, b) => b[1].maxStreak - a[1].maxStreak) 
       .slice(0, 10)
       .map(([channel, data]) => {
@@ -1265,8 +1284,13 @@ function App() {
         if (data.desc) {
           dateString = `on ${new Date(data.desc).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
         }
+        
+        const finalLabel = data.startTitle 
+          ? `${channel} - Started with: "${data.startTitle}"`
+          : channel;
+
         return { 
-          label: channel, 
+          label: finalLabel, 
           value: data.maxStreak,
           desc: dateString 
         };
