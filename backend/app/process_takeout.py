@@ -55,13 +55,12 @@ async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> li
                 'id': item['id'],
                 'duration': parse_duration_to_seconds(item.get('contentDetails', {}).get('duration', '')),
                 'publish_date': item.get('snippet', {}).get('publishedAt', '')[:10],
-                'category_id': int(item.get('snippet', {}).get('categoryId', 0)),
-                'topic_categories': [topic.split('/wiki/')[-1] for topic in item.get('topicDetails', {}).get('topicCategories', [])]
+                'category_id': int(item.get('snippet', {}).get('categoryId', 0))
             })
         return new_vids
     except Exception as e:
         print(f"Error fetching YouTube batch: {e}")
-        return []
+        raise e
 
 @app.post("/api/metadata")
 async def get_video_metadata(request: VideoRequest):
@@ -102,6 +101,20 @@ async def get_video_metadata(request: VideoRequest):
             yt_results = await asyncio.gather(*yt_tasks)
             for res in yt_results:
                 new_videos.extend(res)
+
+        found_ids = {vid['id'] for vid in new_videos}
+        dead_ids = [vid for vid in missing_ids if vid not in found_ids]
+        
+        dead_videos = []
+        for dead_id in dead_ids:
+            dead_videos.append({
+                'id': dead_id,
+                'duration': None,
+                'publish_date': None,
+                'category_id': None,
+            })
+        
+        new_videos.extend(dead_videos)
 
     # 3. Asynchronously Upsert new videos into Supabase
     if new_videos:
