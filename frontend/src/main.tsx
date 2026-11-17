@@ -1,7 +1,6 @@
-// main.tsx
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
 import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
 import { scalePower } from '@visx/scale'
 import { ParentSize } from '@visx/responsive'
@@ -13,7 +12,6 @@ import pie1Img from './assets/Pie1.png'
 import pie2Img from './assets/Pie2.png'
 import wordCloudImg from './assets/WordCloud.png'
 import LogoL from './assets/Logo_L.svg'
-import { is } from '@daypicker/react/locale'
 
 type BarGraphDatum = { label: string; x: number };
 type PieGraphDatum = { name: string; value: number; fill: string };
@@ -86,11 +84,11 @@ const renderActiveShape = (props: PieSectorDataItem) => {
 const PieGraph = ({
   title,
   data,
-  tooltip, // <-- Add this
+  tooltip,
 }: {
   title?: string;
   data: PieGraphDatum[];
-  tooltip?: string; // <-- Add this
+  tooltip?: string;
 }) => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [showTooltip, setShowTooltip] = useState(false);
@@ -103,7 +101,6 @@ const PieGraph = ({
         <span className="text-center text-4xl font-medium text-slate-700">
           {title}
         </span>
-        {/* Tooltip Icon Container */}
         {tooltip && (
           <button
             type="button"
@@ -116,7 +113,6 @@ const PieGraph = ({
             {showTooltip && (
               <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 rounded-lg bg-red-500 p-3 text-center text-sm font-normal leading-tight text-white shadow-lg">
                 {tooltip}
-                {/* Little downward triangle arrow */}
                 <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-red-500"></div>
               </div>
             )}
@@ -151,9 +147,6 @@ const LeaderboardChart = ({
   title?: string;
   data: LeaderboardDatum[];
 }) => {
-  // Ensure we only take the top 10 items
-  const sortedData = [...data].sort((a, b) => b.value - a.value).slice(0, 10);
-
   return (
     <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
       <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
@@ -163,8 +156,7 @@ const LeaderboardChart = ({
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             layout="vertical"
-            data={sortedData}
-            // Adjusted margins to give the chart proper breathing room
+            data={data}
             margin={{ top: 10, right: 80, left: 10, bottom: 0 }}
           >
             <XAxis 
@@ -178,9 +170,8 @@ const LeaderboardChart = ({
               dataKey="label"
               axisLine={true} 
               tickLine={false} 
-              width={280} // Increased from 180 to give titles more room
+              width={280}
               tick={{ fill: '#334155', fontSize: 16, fontWeight: 500 }} 
-              // Truncate extremely long video titles so they never push the chart off-screen
               tickFormatter={(val) => val.length > 25 ? val.substring(0, 25) + '...' : val}
             />
             <Tooltip 
@@ -191,16 +182,13 @@ const LeaderboardChart = ({
                 fontWeight: 600,
                 fontSize: 18
               }}
-              // 2. Color for the "Times Watched: <value>" text below it
               itemStyle={{
                 color: '#334155', 
                 fontWeight: 600,
                 fontSize: 18
               }}
             />
-            {/* Replaced fixed barSize with maxBarSize to allow responsive spacing without overlapping */}
             <Bar dataKey="value" name="Times Watched" radius={[0, 4, 4, 0]} maxBarSize={48}>
-              {/* Changed dataKey to "value" so it shows the view/streak count instead of duplicating the title */}
               <LabelList 
                 dataKey="desc"
                 position="insideLeft" 
@@ -217,7 +205,7 @@ const LeaderboardChart = ({
                 fontSize={16} 
                 fontWeight={600} 
               />
-              {sortedData.map((entry, index) => {
+              {data.map((entry, index) => {
                 const medalColors = ['#fbbf24', '#94a3b8', '#d97706'];
                 const barColor = medalColors[index] || '#fd9393';
                 return <Cell key={`cell-${index}`} fill={barColor} />;
@@ -236,34 +224,30 @@ const TITLE_STOP_WORDS = new Set([
   'and', 'or', 'but', 'if', 'because', 'as', 'until', 'while', 'of', 'at', 'by', 'for', 
   'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after', 
   'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 
-  'again', 'further', 'then', 'once', 'so', 'than', 'too', 'very',
-  'i', 'me', 'my', 'myself', 'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 
-  'yourself', 'yourselves', 'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 
-  'it', 'its', 'itself', 'they', 'them', 'their', 'theirs', 'themselves', 'what', 'which', 
-  'who', 'whom', 'whose',
-  'am', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 
-  'do', 'does', 'did', 'doing', 'would', 'should', 'could', 'ought', 'can', 'will', 'shall',
-  'may', 'might', 'must',
-  'im', 'youre', 'hes', 'shes', 'its', 'were', 'theyre', 'ive', 'youve', 'weve', 'theyve',
-  'id', 'youd', 'hed', 'shed', 'wed', 'theyd', 'ill', 'youll', 'hell', 'shell', 'well', 'theyll',
-  'isnt', 'arent', 'wasnt', 'werent', 'hasnt', 'havent', 'hadnt', 'doesnt', 'dont', 'didnt', 
-  'wont', 'wouldnt', 'shant', 'shouldnt', 'cant', 'cannot', 'couldnt', 'mustnt', 'lets', 'thats', 
-  'whos', 'whats', 'heres', 'theres', 'whens', 'wheres', 'whys', 'hows',
-  'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 'really', 'even', 
-  'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 'making',
-  'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
-  'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play',
-  'video', 'videos', 'official', 'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 
-  'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 'feat', 'featuring', 'shorts', 'short', 
-  'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 'audio', 'lyric', 'lyrics', 
-  'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 'youtube',
-  'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou'
+  'again', 'further', 'then', 'once', 'so', 'than', 'too', 'very', 'i', 'me', 'my', 'myself', 
+  'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 
+  'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 
+  'their', 'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'whose', 'am', 'is', 'are', 'was', 
+  'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'would', 
+  'should', 'could', 'ought', 'can', 'will', 'shall', 'may', 'might', 'must', 'im', 'youre', 'hes', 
+  'shes', 'its', 'were', 'theyre', 'ive', 'youve', 'weve', 'theyve', 'id', 'youd', 'hed', 'shed', 'wed', 
+  'theyd', 'ill', 'youll', 'hell', 'shell', 'well', 'theyll', 'isnt', 'arent', 'wasnt', 'werent', 
+  'hasnt', 'havent', 'hadnt', 'doesnt', 'dont', 'didnt', 'wont', 'wouldnt', 'shant', 'shouldnt', 
+  'cant', 'cannot', 'couldnt', 'mustnt', 'lets', 'thats', 'whos', 'whats', 'heres', 'theres', 'whens', 
+  'wheres', 'whys', 'hows', 'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 
+  'really', 'even', 'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 
+  'making', 'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
+  'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play', 'video', 'videos', 'official', 
+  'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 
+  'feat', 'featuring', 'shorts', 'short', 'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 
+  'audio', 'lyric', 'lyrics', 'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 
+  'youtube', 'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou'
 ]);
 
 const WordCloudChart = ({
-  title = "Top Topics (Preview)",
+  title,
   data,
-  maxWords = 300,
+  maxWords = 250,
 }: {
   title?: string;
   data: WordCloudDatum[];
@@ -275,19 +259,9 @@ const WordCloudChart = ({
     return CLOUD_COLORS[(index + startOffset) % CLOUD_COLORS.length];
   };
 
-  // FIX 1: Deep-copy the objects so D3 doesn't corrupt your original data
-  const processedData = useMemo(() => {
-    if (!data) return [];
-    return data
-      .map(w => ({ text: w.text, value: w.value })) // <-- Cloning the actual objects!
-      .sort((a, b) => b.value - a.value)
-      .slice(0, maxWords);
-  }, [data, maxWords]);
-
   const fontScale = useMemo(() => {
-    if (processedData.length === 0) return () => 20;
-    
-    const values = processedData.map((word) => word.value);
+    if (data.length === 0) return () => 20;
+    const values = data.map((word) => word.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
     
@@ -300,7 +274,7 @@ const WordCloudChart = ({
       range: [20, 80],
       exponent: 0.5
     });
-  }, [processedData]);
+  }, [data]);
 
   return (
     <div className="relative w-full flex flex-col items-center p-8 mt-8 mb-8">
@@ -309,19 +283,14 @@ const WordCloudChart = ({
           {title}
         </span>
       )}
-      
       <p className="text-xl text-slate-700 font-medium mb-8">(2-3 Word Groups)</p>
-
-      {/* FIX 2: Removed flex-1/h-full and gave it a concrete height so ParentSize can measure it */}
       <div className="relative w-full max-w-8xl h-[1000px] bg-white p-6">
         <ParentSize>
           {({ width, height }) => {
-            // Prevent attempting to render D3 before the container is painted
             if (width < 10 || height < 10) return null; 
-
             return (
               <VisxWordCloud
-                words={processedData}
+                words={data}
                 width={width}
                 height={height}
                 fontSize={(w) => fontScale(w.value)}
@@ -505,7 +474,7 @@ const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
 type TimeFilter = 'By Day' | 'By Week' | 'By Month' | 'By Year';
 
 const BarGraph = ({
-  title = "",
+  title,
   data,
   showIntervalTabs = false,
   timeFilter,
@@ -572,51 +541,31 @@ const BarGraph = ({
 
 function App() {
   const [selectedFilename, setSelectedFilename] = useState('');
+
+  const [parsedData, setParsedData] = useState<YouTubeActivity[]>([]);
+  const [isParsing, setIsParsing] = useState(false);
+  const [processingPercent, setProcessingPercent] = useState<number>(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('By Day');
+
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpCloseRef = useRef<HTMLButtonElement>(null);
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>('By Day');
-  
+
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsCloseRef = useRef<HTMLButtonElement>(null);
   const [selectedRange, setSelectedRange] = useState<DateRange | undefined>();
   const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data');
   const [excludeMusic, setExcludeMusic] = useState<boolean>(true);
   const [excludeShorts, setExcludeShorts] = useState<boolean>(false);
   const [excludeLong, setExcludeLong] = useState<boolean>(false);
   const [excludeRepeats, setExcludeRepeats] = useState<boolean>(false);
-  
-  const settingsButtonRef = useRef<HTMLButtonElement>(null);
-  const settingsCloseRef = useRef<HTMLButtonElement>(null);
-  const [parsedData, setParsedData] = useState<YouTubeActivity[]>([]);
-  const [isParsing, setIsParsing] = useState(false);
-  const [processingPercent, setProcessingPercent] = useState<number>(0);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
-  // Add this effect to fetch the 40MB file asynchronously
-  // useEffect(() => {
-  //   fetch('/mockData.json')
-  //     .then(res => res.json())
-  //     .then(data => {
-  //       setParsedData(data);
-  //     })
-  //     .catch(err => console.error("No local mock data found.", err));
-  // }, []);
 
 
   useEffect(() => {
     if (isHelpOpen) helpCloseRef.current?.focus();
-  }, [isHelpOpen]);
-
-  useEffect(() => {
-    if (!isHelpOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsHelpOpen(false);
-        helpButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isHelpOpen]);
 
   const closeHelpModal = () => {
@@ -626,18 +575,6 @@ function App() {
 
   useEffect(() => {
     if (isSettingsOpen) settingsCloseRef.current?.focus();
-  }, [isSettingsOpen]);
-
-  useEffect(() => {
-    if (!isSettingsOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsSettingsOpen(false);
-        settingsButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isSettingsOpen]);
 
   const closeSettingsModal = () => {
@@ -650,7 +587,7 @@ function App() {
     if (!file) return;
 
     setIsParsing(true);
-    setProcessingPercent(0); // <-- Update here
+    setProcessingPercent(0);
     setUploadError(null);
     setParsedData([]);
 
@@ -659,7 +596,6 @@ function App() {
 
       const rawData = await parseTakeoutInWorker(file, () => setProcessingPercent(0));
       
-      // Filter out searches, votes, and subscriptions immediately
       const extractedData = rawData.filter(item => 
         item.title && item.title.startsWith("Watched ")
       );
@@ -671,7 +607,6 @@ function App() {
 
       extractedData.forEach(video => {
         if (!video.titleUrl || !video.title || video.details) return;
-        if (video.title === "a video that has been removed" || video.title === "Deleted video") return;
 
         let id = null;
         if (video.titleUrl.includes('watch?v=')) {
@@ -686,7 +621,6 @@ function App() {
 
       let metadata: VideoMetadata[] = [];
       if (uniqueIds.size > 0) {
-        setProcessingPercent(10); // <-- Set to 10% when starting API calls
         const apiBaseUrl = (import.meta.env.VITE_API_URL
           || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)).replace(/\/+$/, '');
         
@@ -721,17 +655,11 @@ function App() {
 
           const results = await Promise.all(chunkPromises);
           results.forEach(res => metadata.push(...res));
-          
           processedCount += concurrentChunks.reduce((acc, c) => acc + c.length, 0);
-          
-          // --> REPLACE old setProcessingStage string with dynamic percentage (scales from 10% to 90%)
-          setProcessingPercent(Math.floor(10 + (processedCount / idsArray.length) * 80));
+          setProcessingPercent(Math.floor((processedCount / idsArray.length) * 100));
         }
       }
-
-      setProcessingPercent(95); // <-- Reached merging stage
       const metadataMap = new Map(metadata.map((item) => [item.id, item]));
-
       const mergedData = extractedData.map(video => {
         let id = null;
         if (video.titleUrl && video.titleUrl.includes('watch?v=')) {
@@ -751,7 +679,6 @@ function App() {
       });
 
       setParsedData(mergedData);
-      setProcessingPercent(100); // <-- Finished
       
     } catch (error) {
       console.error("Error processing file:", error);
@@ -768,7 +695,6 @@ function App() {
 
   const filteredData = useMemo(() => {
     let data = parsedData;
-
     if (selectedRange?.from && selectedRange?.to) {
       const start = selectedRange.from.getTime();
       const end = new Date(selectedRange.to).setHours(23, 59, 59, 999);
@@ -781,14 +707,10 @@ function App() {
 
     if (excludeMusic) {
       data = data.filter(video => {
-        // 1. Check primary category ID
         if (video.category_id === 10) return false;
-
-        // 2. Check title for common music keywords
         const titleLower = video.title?.toLowerCase() || "";
         const isMusicTitle = /audio|lyrics|mv|ost|soundtrack|music|theme|playlist/.test(titleLower);
         if (isMusicTitle) return false;
-
         return true;
       });
     }
@@ -796,13 +718,13 @@ function App() {
     if (excludeShorts) {
       data = data.filter(video => {
         if (video.duration !== undefined && video.duration <= 180) return false;
-        else return true;
+        return true;
       });
     }
 
     if (excludeLong) {
       data = data.filter(video => {
-        if (video.duration !== undefined && video.duration >= 5400) return false;
+        if (video.duration !== undefined && video.duration >= 3600) return false;
         else return true;
       });
     }
@@ -903,8 +825,6 @@ function App() {
     setActiveQuickFilter('Random Month' as any);
   };
 
-  // --- NEW METADATA PROCESSORS ---
-
   const totalHoursWatched = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return 0;
     const totalSeconds = filteredData.reduce((acc, video) => acc + (video.duration || 0), 0);
@@ -913,9 +833,8 @@ function App() {
 
   const totalActiveDays = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return 0;
-
+    
     const uniqueDays = new Set<string>();
-
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
       if (!video.time) continue;
@@ -924,7 +843,6 @@ function App() {
       if (isNaN(ms)) continue;
 
       const d = new Date(ms);
-      // Create a unique string for each specific day (YYYY-MM-DD)
       const dateString = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
       uniqueDays.add(dateString);
     }
@@ -936,7 +854,7 @@ function App() {
     if (!filteredData || filteredData.length === 0) return [];
     const buckets = {
       '<2 minutes': 0, '2-5 minutes': 0, '5-10 minutes': 0, '10-20 minutes': 0,
-      '20-60 minutes': 0, '1-2 hours': 0, '2-3 hours': 0, '3+ hours': 0,
+      '20-40 minutes': 0, '40-60 minutes': 0, '1-2 hours': 0, '2+ hours': 0,
     };
     filteredData.forEach(video => {
       if (video.duration == null) return;
@@ -945,13 +863,13 @@ function App() {
       else if (minutes < 5) buckets['2-5 minutes']++;
       else if (minutes < 10) buckets['5-10 minutes']++;
       else if (minutes < 20) buckets['10-20 minutes']++;
-      else if (minutes < 60) buckets['20-60 minutes']++;
+      else if (minutes < 40) buckets['20-40 minutes']++;
+      else if (minutes < 60) buckets['40-60 minutes']++;
       else if (minutes < 120) buckets['1-2 hours']++;
-      else if (minutes < 180) buckets['2-3 hours']++;
-      else buckets['3+ hours']++;
+      else buckets['2+ hours']++;
     });
     
-    const labels = ['<2 minutes', '2-5 minutes', '5-10 minutes', '10-20 minutes', '20-60 minutes', '1-2 hours', '2-3 hours', '3+ hours'];
+    const labels = ['<2 minutes', '2-5 minutes', '5-10 minutes', '10-20 minutes', '20-40 minutes', '40-60 minutes', '1-2 hours', '2+ hours'];
     const colors = ['#16a34a', '#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444', '#b91c1c', '#7f1d1d'];
     
     return labels
@@ -996,11 +914,8 @@ function App() {
     const counts = new Map<string, number>();
     filteredData.forEach(video => {
       if (video.category_id == null) return;
-      
-      // Look up the name without the fallback
+
       const catName = YOUTUBE_CATEGORY_MAP[video.category_id];
-      
-      // If the category isn't in your map, skip this video
       if (!catName) return; 
 
       counts.set(catName, (counts.get(catName) || 0) + 1);
@@ -1014,8 +929,6 @@ function App() {
         fill: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
       }));
   }, [filteredData]);
-
-  // --- END NEW METADATA PROCESSORS ---
 
   const uniqueChannels = useMemo(() => {
     const channels = new Set<string>();
@@ -1186,15 +1099,12 @@ function App() {
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
       if (!video.title || !video.titleUrl) continue;
-
       let cleanTitle = video.title;
       if (cleanTitle.startsWith("Watched ")) {
         cleanTitle = cleanTitle.substring(8);
       } else continue;
 
       if (
-        cleanTitle === "a video that has been removed" || 
-        cleanTitle === "Deleted video" ||
         cleanTitle.startsWith("http://") || 
         cleanTitle.startsWith("https://")
       ) continue;
@@ -1236,7 +1146,7 @@ function App() {
 
 const longestBingeData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
-    // Updated Map to store the highest streak, its start date, and the starting video title
+
     const channelStreaks = new Map<string, { maxStreak: number; desc: string; startTitle: string }>();
 
     let currentChannel: string | null = null;
@@ -1258,8 +1168,6 @@ const longestBingeData = useMemo(() => {
 
       if (channelName === currentChannel) {
         currentStreak += 1;
-        // Updating these continuously on a match ensures that by the end of the streak, 
-        // we have captured the chronologically first video watched (the oldest one in the binge).
         currentStartDate = video.time || null;
         currentStartTitle = cleanTitle;
       } else {
@@ -1275,8 +1183,8 @@ const longestBingeData = useMemo(() => {
         }
         currentChannel = channelName;
         currentStreak = 1;
-        currentStartDate = video.time || null; // Capture the start date of the new streak
-        currentStartTitle = cleanTitle;        // Capture the start title of the new streak
+        currentStartDate = video.time || null; 
+        currentStartTitle = cleanTitle;        
       }
     }
 
@@ -1328,9 +1236,6 @@ const longestBingeData = useMemo(() => {
       } else continue;
 
       if (
-        cleanTitle === "a video that has been removed" ||
-        cleanTitle === "Deleted video" ||
-        cleanTitle === "an ad" ||
         cleanTitle.startsWith("http://") ||
         cleanTitle.startsWith("https://")
       ) continue;
@@ -1340,7 +1245,7 @@ const longestBingeData = useMemo(() => {
       
       const seenInTitle = new Set<string>();
       const recordPhrase = (cleanKey: string, originalCasing: string) => {
-        // Safety check to ensure there is at least one letter
+
         if (!/[a-zA-Z]/.test(cleanKey)) return;
 
         if (seenInTitle.has(cleanKey)) return;
@@ -1361,7 +1266,6 @@ const longestBingeData = useMemo(() => {
         const lower = token.toLowerCase();
         const cleanLower = lower.replace(/['’]/g, '');
         
-        // Allow words >= 2 chars or specific 1-char words ('a', 'i'), but EXCLUDE pure numbers
         const isWordLength = cleanLower.length >= 2 || cleanLower === 'a' || cleanLower === 'i';
         const isCleanFormat = isWordLength && !/^\d+$/.test(cleanLower); 
         
@@ -1373,23 +1277,20 @@ const longestBingeData = useMemo(() => {
       for (let j = 0; j < processedTokens.length - 1; j++) {
         const current = processedTokens[j];
         
-        // First word must always be a valid anchor (not a stop word)
         if (!current.isValid) continue;
 
         const next = processedTokens[j + 1];
         
-        // 1. Extract 2-Word Phrase (Bigram)
         if (next.isValid) {
           const bigramLower = `${current.cleanLower} ${next.cleanLower}`;
           const bigramOriginal = `${current.original} ${next.original}`;
           recordPhrase(bigramLower, bigramOriginal);
         }
 
-        // 2. Extract 3-Word Phrase (Trigram) ONLY if the middle word is a stop word
+        // Extract 3-Word Phrase (Trigram) ONLY if the middle word is a stop word
         if (j + 2 < processedTokens.length) {
           const third = processedTokens[j + 2];
           
-          // Middle word must be clean AND explicitly in the stop words list. Third word must be an anchor.
           const isMiddleStopWord = next.isCleanFormat && TITLE_STOP_WORDS.has(next.cleanLower);
           
           if (isMiddleStopWord && third.isValid) {
@@ -1401,7 +1302,7 @@ const longestBingeData = useMemo(() => {
       }
     }
 
-    const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 500);
+    const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 250);
 
     return sortedWords.map(([cleanLower, stats]) => {
       let bestCasing = cleanLower;
@@ -1428,7 +1329,7 @@ const longestBingeData = useMemo(() => {
         <header className="px-6 py-4">
           <div className="flex">
             <img src={LogoL} alt="StatsHero Logo" className="w-8 mr-4"/>
-            <p className="text-slate-500 text-xl">@Josh-T-Works</p>
+            <p className="text-slate-500 text-lg">@Josh-T-Works</p>
           </div>
         </header>
 
@@ -1465,12 +1366,9 @@ const longestBingeData = useMemo(() => {
               </p>
             </div>
 
-            {/* Hero Layout Container */}
             <div className="mx-auto flex h-90 w-full gap-3">
-              
-              {/* Left section: 45% width */}
+
               <div className="flex w-[30%] flex-col justify-between gap-3">
-                {/* Left Div 1: 45% height */}
                 <div className="h-[50%] w-full overflow-hidden">
                   <img 
                     src={pie1Img} 
@@ -1478,7 +1376,6 @@ const longestBingeData = useMemo(() => {
                     className="h-full w-full object-cover" 
                   />
                 </div>
-                {/* Left Div 2: 45% height */}
                 <div className="h-[50%] w-full overflow-hidden">
                   <img 
                     src={pie2Img} 
@@ -1488,9 +1385,7 @@ const longestBingeData = useMemo(() => {
                 </div>
               </div>
 
-              {/* Right section: 55% width */}
               <div className="flex w-[70%] flex-col gap-3">
-                {/* Right Top div: 40% height */}
                 <div className="h-[40%] w-full overflow-hidden">
                   <img 
                     src={chartImg} 
@@ -1498,7 +1393,6 @@ const longestBingeData = useMemo(() => {
                     className="h-full w-full object-cover" 
                   />
                 </div>
-                {/* Right Bottom div: 60% height */}
                 <div className="h-[60%] w-full overflow-hidden">
                   <img 
                     src={wordCloudImg} 
@@ -1507,6 +1401,7 @@ const longestBingeData = useMemo(() => {
                   />
                 </div>
               </div>
+              
             </div>
           </section>
 
@@ -1640,8 +1535,6 @@ const longestBingeData = useMemo(() => {
             </div>
 
             <div className="flex flex-col gap-4">
-
-              {/* Row 1: Quick filter preset buttons — full width, horizontal */}
               <div>
                 <label className="mb-1 block text-lg font-medium text-slate-700">Custom Date Range</label>
                 <label className="mb-3 block text-md text-slate-600">Select a quick filter button or a range of dates on the calendar to only visualize data from that range.</label>
@@ -1686,10 +1579,7 @@ const longestBingeData = useMemo(() => {
                 </div>
               </div>
 
-              {/* Row 2: Calendar (left) + Additional Settings (right) */}
               <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-10">
-
-                {/* Calendar */}
                 <div className="relative flex-shrink-0">
                   <DayPicker
                     mode="range"
@@ -1708,7 +1598,6 @@ const longestBingeData = useMemo(() => {
                   )}
                 </div>
 
-                {/* Additional Settings */}
                 <div className="flex flex-1 flex-col gap-4 pt-1">
                   <div className="fixed">
                     <p className="mb-3 text-lg font-medium text-slate-700">Additional Settings</p>
@@ -1725,7 +1614,7 @@ const longestBingeData = useMemo(() => {
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeLong} onChange={(e) => setExcludeLong(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
-                        <span className="text-md text-slate-700">Exclude Long Videos (&gt;90 minutes)</span>
+                        <span className="text-md text-slate-700">Exclude Long Videos (&gt;60 minutes)</span>
                       </label>
                       <label className="flex items-start gap-3">
                         <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
@@ -1734,7 +1623,6 @@ const longestBingeData = useMemo(() => {
                     </div>
                   </div>
                 </div>
-
               </div>
 
               <div className="flex justify-end border-t pt-4">
@@ -1746,20 +1634,14 @@ const longestBingeData = useMemo(() => {
         </div>
       </div>
 
-      {/* Loading Modal */}
+      {/* Loading Screen */}
       <div className={`fixed inset-0 z-50 transition-opacity duration-200 ${isParsing ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <div className="absolute inset-0 bg-black/40"></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" className="relative flex w-full max-w-md flex-col items-center rounded-xl bg-white p-10 shadow-xl">
             <h2 className="mb-2 text-3xl font-semibold text-slate-900 text-center">Generating Your Stats</h2>
             <p className="text-xl text-slate-700 text-center mb-8">One Moment Please...</p>
-            
-            <img 
-              src={LogoL} 
-              alt="StatsHero Logo Flashing" 
-              className="mb-10 w-28 animate-blink" 
-            />
-            
+            <img src={LogoL} alt="StatsHero Logo Flashing" className="mb-10 w-28 animate-blink" />
             <div className="w-full">
               <div className="h-4 w-full overflow-hidden rounded-full bg-slate-200">
                 <div
