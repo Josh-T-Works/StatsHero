@@ -8,7 +8,6 @@ import { ParentSize } from '@visx/responsive'
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
 import './style.css'
-import heroImg from './assets/hero.png'
 import chartImg from './assets/Chart.png'
 import pie1Img from './assets/Pie1.png'
 import pie2Img from './assets/Pie2.png'
@@ -87,19 +86,43 @@ const renderActiveShape = (props: PieSectorDataItem) => {
 const PieGraph = ({
   title,
   data,
+  tooltip, // <-- Add this
 }: {
   title?: string;
   data: PieGraphDatum[];
+  tooltip?: string; // <-- Add this
 }) => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [showTooltip, setShowTooltip] = useState(false);
   const onPieEnter = (_: any, index: number) => {
     setActiveIndex(index);
   };
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center bg-white px-2">
-      <span className="text-center text-4xl font-medium text-slate-700">
-        {title}
-      </span>
+      <div className="flex items-center justify-center gap-3">
+        <span className="text-center text-4xl font-medium text-slate-700">
+          {title}
+        </span>
+        {/* Tooltip Icon Container */}
+        {tooltip && (
+          <button
+            type="button"
+            className="relative z-50 flex cursor-help items-center justify-center rounded-full w-7 h-7 bg-slate-300 text-sm font-bold text-slate-600"
+            onMouseEnter={() => setShowTooltip(true)}
+            onMouseLeave={() => setShowTooltip(false)}
+            onClick={() => setShowTooltip(!showTooltip)}
+          >
+            ?
+            {showTooltip && (
+              <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 rounded-lg bg-red-500 p-3 text-center text-sm font-normal leading-tight text-white shadow-lg">
+                {tooltip}
+                {/* Little downward triangle arrow */}
+                <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-red-500"></div>
+              </div>
+            )}
+          </button>
+        )}
+      </div>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
@@ -385,7 +408,6 @@ interface YouTubeActivity {
   duration?: number;
   publish_date?: string;
   category_id?: number;
-  topic_categories?: string[];
 }
 
 interface VideoMetadata extends YouTubeActivity {
@@ -433,7 +455,7 @@ const IntroStickers = ({
 }) => {
   return (
     <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-24">
-      <h2 className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
+      <h2 id="stats-ready-header" className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
         Your stats are ready! Take a look!
       </h2>      
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
@@ -457,11 +479,11 @@ const IntroStickers = ({
       </div>
 
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
-        <div className="flex-1 min-w-[280px] bg-rose-200 rounded-3xl p-8 flex flex-col items-center">
-          <span className="text-rose-600 font-semibold uppercase tracking-wider text-2xl mb-3">
+        <div className="flex-1 min-w-[280px] bg-red-200 rounded-3xl p-8 flex flex-col items-center">
+          <span className="text-red-600 font-semibold uppercase tracking-wider text-2xl mb-3">
             Total Hours of Videos
           </span>
-          <span className="text-6xl md:text-9xl font-extrabold text-rose-900">
+          <span className="text-6xl md:text-9xl font-extrabold text-red-900">
             {totalHoursWatched}
           </span>
         </div>
@@ -540,7 +562,7 @@ const BarGraph = ({
             <Tooltip 
               cursor={{ fill: '#d0d0d0' }}
               contentStyle={{ borderRadius: '8px', border: 'none', fontSize: 18, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-            <Bar dataKey="x" name="Videos Watched" fill="#ff4141" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="x" name="Videos Watched" fill="#ef4444" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -549,7 +571,7 @@ const BarGraph = ({
 };
 
 function App() {
-  const [selectedFilename, setSelectedFilename] = useState('MyActivity.json');
+  const [selectedFilename, setSelectedFilename] = useState('');
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpCloseRef = useRef<HTMLButtonElement>(null);
@@ -567,18 +589,18 @@ function App() {
   const settingsCloseRef = useRef<HTMLButtonElement>(null);
   const [parsedData, setParsedData] = useState<YouTubeActivity[]>([]);
   const [isParsing, setIsParsing] = useState(false);
-  const [processingStage, setProcessingStage] = useState<string | null>(null);
+  const [processingPercent, setProcessingPercent] = useState<number>(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Add this effect to fetch the 40MB file asynchronously
-  useEffect(() => {
-    fetch('/mockData.json')
-      .then(res => res.json())
-      .then(data => {
-        setParsedData(data);
-      })
-      .catch(err => console.error("No local mock data found.", err));
-  }, []);
+  // useEffect(() => {
+  //   fetch('/mockData.json')
+  //     .then(res => res.json())
+  //     .then(data => {
+  //       setParsedData(data);
+  //     })
+  //     .catch(err => console.error("No local mock data found.", err));
+  // }, []);
 
 
   useEffect(() => {
@@ -628,15 +650,21 @@ function App() {
     if (!file) return;
 
     setIsParsing(true);
-    setProcessingStage('Preparing your file...');
+    setProcessingPercent(0); // <-- Update here
     setUploadError(null);
     setParsedData([]);
 
     try {
       if (file.size === 0) throw new Error('The selected file is empty.');
 
-      const extractedData = await parseTakeoutInWorker(file, setProcessingStage);
-      if (extractedData.length === 0) throw new Error('No YouTube activity was found. Please select your MyActivity.json file from Google Takeout.');
+      const rawData = await parseTakeoutInWorker(file, () => setProcessingPercent(0));
+      
+      // Filter out searches, votes, and subscriptions immediately
+      const extractedData = rawData.filter(item => 
+        item.title && item.title.startsWith("Watched ")
+      );
+
+      if (extractedData.length === 0) throw new Error('No watch history was found in this file.');
 
       const uniqueIds = new Set<string>();
       const validIdRegex = /^[a-zA-Z0-9_-]{11}$/;
@@ -658,7 +686,7 @@ function App() {
 
       let metadata: VideoMetadata[] = [];
       if (uniqueIds.size > 0) {
-        setProcessingStage(`Looking up metadata for ${uniqueIds.size.toLocaleString()} unique videos...`);
+        setProcessingPercent(10); // <-- Set to 10% when starting API calls
         const apiBaseUrl = (import.meta.env.VITE_API_URL
           || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)).replace(/\/+$/, '');
         
@@ -695,11 +723,13 @@ function App() {
           results.forEach(res => metadata.push(...res));
           
           processedCount += concurrentChunks.reduce((acc, c) => acc + c.length, 0);
-          setProcessingStage(`Fetched metadata for ${Math.min(processedCount, idsArray.length).toLocaleString()} of ${idsArray.length.toLocaleString()} videos...`);
+          
+          // --> REPLACE old setProcessingStage string with dynamic percentage (scales from 10% to 90%)
+          setProcessingPercent(Math.floor(10 + (processedCount / idsArray.length) * 80));
         }
       }
 
-      setProcessingStage("Merging data and rendering charts...");
+      setProcessingPercent(95); // <-- Reached merging stage
       const metadataMap = new Map(metadata.map((item) => [item.id, item]));
 
       const mergedData = extractedData.map(video => {
@@ -717,18 +747,22 @@ function App() {
           duration: meta?.duration,
           publish_date: meta?.publish_date,
           category_id: meta?.category_id,
-          topic_categories: meta?.topic_categories,
         };
       });
 
       setParsedData(mergedData);
-      console.log(JSON.stringify(mergedData));
+      setProcessingPercent(100); // <-- Finished
+      
     } catch (error) {
       console.error("Error processing file:", error);
       setUploadError(error instanceof Error ? error.message : 'An unexpected error occurred while processing the file.');
     } finally {
-      setIsParsing(false);
-      setProcessingStage(null);
+      setTimeout(() => {
+        setIsParsing(false);
+        setTimeout(() => {
+          document.getElementById('stats-ready-header')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
     }
   };
 
@@ -750,14 +784,9 @@ function App() {
         // 1. Check primary category ID
         if (video.category_id === 10) return false;
 
-        // 2. Check topic categories for music tags
-        if (video.topic_categories?.some(topic => topic.toLowerCase().includes('music'))) {
-          return false;
-        }
-
-        // 3. Check title for common music keywords
+        // 2. Check title for common music keywords
         const titleLower = video.title?.toLowerCase() || "";
-        const isMusicTitle = /(official (video|audio|music video)|lyrics?|official mv|ost|soundtrack|music)/.test(titleLower);
+        const isMusicTitle = /audio|lyrics|mv|ost|soundtrack|music|theme|playlist/.test(titleLower);
         if (isMusicTitle) return false;
 
         return true;
@@ -967,7 +996,13 @@ function App() {
     const counts = new Map<string, number>();
     filteredData.forEach(video => {
       if (video.category_id == null) return;
-      const catName = YOUTUBE_CATEGORY_MAP[video.category_id] || `Category ${video.category_id}`;
+      
+      // Look up the name without the fallback
+      const catName = YOUTUBE_CATEGORY_MAP[video.category_id];
+      
+      // If the category isn't in your map, skip this video
+      if (!catName) return; 
+
       counts.set(catName, (counts.get(catName) || 0) + 1);
     });
     
@@ -978,26 +1013,6 @@ function App() {
         value,
         fill: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
       }));
-  }, [filteredData]);
-
-  const videoTopicData = useMemo(() => {
-    if (!filteredData || filteredData.length === 0) return [];
-    const counts = new Map<string, number>();
-    
-    filteredData.forEach(video => {
-      if (!video.topic_categories || !Array.isArray(video.topic_categories)) return;
-      video.topic_categories.forEach(topicUrl => {
-        const parts = topicUrl.split('/');
-        let topic = parts[parts.length - 1].replace(/_/g, ' ');
-        topic = decodeURIComponent(topic);
-        counts.set(topic, (counts.get(topic) || 0) + 1);
-      });
-    });
-    
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 200)
-      .map(([text, value]) => ({ text, value }));
   }, [filteredData]);
 
   // --- END NEW METADATA PROCESSORS ---
@@ -1409,9 +1424,12 @@ const longestBingeData = useMemo(() => {
 
   return (
     <>
-      <div className="min-h-svh bg-slate-50 text-slate-700">
+      <div className="min-h-svh overflow-x-hidden bg-slate-50 text-slate-700">
         <header className="px-6 py-4">
-          <div><img src={LogoL} alt="StatsHero Logo" className="w-8"/></div>
+          <div className="flex">
+            <img src={LogoL} alt="StatsHero Logo" className="w-8 mr-4"/>
+            <p className="text-slate-500 text-xl">@Josh-T-Works</p>
+          </div>
         </header>
 
         <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
@@ -1509,9 +1527,8 @@ const longestBingeData = useMemo(() => {
                 event.currentTarget.value = '';
               }}
             />
-            {processingStage && <p role="status" aria-live="polite">{processingStage}</p>}
+
             {uploadError && <p role="alert" className="text-sm text-red-600">{uploadError}</p>}
-            {filteredData.length > 0 && (<p>Found {filteredData.length} videos. (Latest: {filteredData[0].title})</p>)}
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
 
@@ -1539,11 +1556,11 @@ const longestBingeData = useMemo(() => {
                 timeFilter={timeFilter}
                 setTimeFilter={setTimeFilter}
               />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-rose-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-red-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-rose-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-rose-500 mr-1.5">{channelPercent}%</b> of total channels!)</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-red-500 mr-1.5">{channelPercent}%</b> of total channels!)</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
-                <PieGraph title="When You Watched Videos" data={pieTimeData} />
+                <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="Calculated using your device's current time zone, not the location where you watched the videos." />
                 <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
               <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
@@ -1571,7 +1588,11 @@ const longestBingeData = useMemo(() => {
       </main>
     </div>
 
-      <div className={`fixed inset-0 z-50 ${isHelpOpen ? '' : 'hidden'}`}>
+      <div 
+        className={`fixed inset-0 z-50 transition-opacity duration-300 ease-out ${
+          isHelpOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      >
         <div className="absolute inset-0 bg-black/40" onClick={closeHelpModal}></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
@@ -1605,7 +1626,11 @@ const longestBingeData = useMemo(() => {
         </div>
       </div>
 
-      <div className={`fixed inset-0 z-50 ${isSettingsOpen ? '' : 'hidden'}`}>
+      <div 
+        className={`fixed inset-0 z-50 transition-opacity duration-200 ease-out ${
+          isSettingsOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      >
         <div className="absolute inset-0 bg-black/40" onClick={closeSettingsModal}></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
@@ -1716,6 +1741,35 @@ const longestBingeData = useMemo(() => {
                 <button type="button" className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500" onClick={closeSettingsModal}>Close</button>
               </div>
 
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Loading Modal */}
+      <div className={`fixed inset-0 z-50 transition-opacity duration-200 ${isParsing ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        <div className="absolute inset-0 bg-black/40"></div>
+        <div className="relative flex min-h-full items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" className="relative flex w-full max-w-md flex-col items-center rounded-xl bg-white p-10 shadow-xl">
+            <h2 className="mb-2 text-3xl font-semibold text-slate-900 text-center">Generating Your Stats</h2>
+            <p className="text-xl text-slate-700 text-center mb-8">One Moment Please...</p>
+            
+            <img 
+              src={LogoL} 
+              alt="StatsHero Logo Flashing" 
+              className="mb-10 w-28 animate-blink" 
+            />
+            
+            <div className="w-full">
+              <div className="h-4 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className="h-full rounded-full bg-red-500 transition-all duration-200 ease-out"
+                  style={{ width: `${processingPercent}%` }}
+                ></div>
+              </div>
+              <p className="mt-3 text-center text-2xl font-medium text-slate-700">
+                {processingPercent}% Complete
+              </p>
             </div>
           </div>
         </div>
