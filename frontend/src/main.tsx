@@ -1,3 +1,4 @@
+// Necessary Packages
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
@@ -13,31 +14,105 @@ import pie2Img from './assets/Pie2.png'
 import wordCloudImg from './assets/WordCloud.png'
 import LogoL from './assets/Logo_L.svg'
 
+// Necessary Data Type Declarations
 type BarGraphDatum = { label: string; x: number };
 type PieGraphDatum = { name: string; value: number; fill: string };
 type LeaderboardDatum = { label: string; value: number; startDate?: string };
 type WordCloudDatum = { text: string; value: number };
 
-const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
-  1: 'Film & Animation', 2: 'Autos & Vehicles', 10: 'Music', 15: 'Pets & Animals',
-  17: 'Sports', 19: 'Travel & Events', 20: 'Gaming', 22: 'People & Blogs',
-  23: 'Comedy', 24: 'Entertainment', 25: 'News & Politics', 26: 'Howto & Style',
-  27: 'Education', 28: 'Science & Technology', 29: 'Nonprofits & Activism'
+interface YouTubeActivity {
+  title?: string;
+  titleUrl?: string;
+  time?: string;
+  channelName?: string; 
+  details?: any; 
+  duration?: number;
+  publish_date?: string;
+  category_id?: number;
+}
+
+interface VideoMetadata extends YouTubeActivity {
+  id: string;
+}
+
+type TakeoutWorkerMessage =
+  | { type: 'progress'; message: string }
+  | { type: 'result'; data: YouTubeActivity[] }
+  | { type: 'error'; message: string };
+
+const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
+type TimeFilter = 'By Day' | 'By Week' | 'By Month' | 'By Year';
+
+// Quick Filter Labels & Function
+const quickFilters = [
+  { label: 'All Data (Default)' },
+  { label: 'Last Week', amount: 1, unit: 'week' },
+  { label: 'Last 2 Weeks', amount: 2, unit: 'week' },
+  { label: 'Last Month', amount: 1, unit: 'month' },
+  { label: 'Last 3 Months', amount: 3, unit: 'month' },
+  { label: 'Last 6 Months', amount: 6, unit: 'month' },
+  { label: 'Last Year', amount: 1, unit: 'year' },
+  { label: 'Last 2 Years', amount: 2, unit: 'year' },
+  { label: 'Last 3 Years', amount: 3, unit: 'year' },
+] as const;
+
+type QuickFilter = (typeof quickFilters)[number];
+const rangeDateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
+  if (!('amount' in filter)) return undefined;
+
+  const to = new Date();
+  to.setHours(0, 0, 0, 0);
+  const from = new Date(to);
+
+  if (filter.unit === 'week') {
+    const days = filter.amount * 7;
+    from.setDate(from.getDate() - days);
+  } else {
+    const dayOfMonth = from.getDate();
+    from.setDate(1);
+    if (filter.unit === 'month') {
+      from.setMonth(from.getMonth() - filter.amount);
+    } else {
+      from.setFullYear(from.getFullYear() - filter.amount);
+    }
+    const lastDayOfMonth = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
+    from.setDate(Math.min(dayOfMonth, lastDayOfMonth));
+  }
+
+  return { from, to };
 };
 
-const RAINBOW_COLORS = [
-  '#a200ff', '#3300ff', '#009dff', '#20c100', '#FFD600', '#ff7300', '#ff0000', '#ff00ea'
-];
+// Takeout Worker File Processing
+const parseTakeoutInWorker = (
+  file: File,
+  onProgress: (message: string) => void,
+): Promise<YouTubeActivity[]> => new Promise((resolve, reject) => {
+  const worker = new Worker(new URL('./takeout-parser.worker.ts', import.meta.url), { type: 'module' });
 
-const CLOUD_COLORS = [
-  '#FF1744', '#FF9100', '#e0cf13', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
-  '#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
-  '#F44336', '#FF9800', '#e9d837', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#eb5cda',
-  '#EF5350', '#FFA726', '#e9d736', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
-  '#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#f83edf',
-  '#FF0040', '#FF7F00', '#e4c309', '#33FF33', '#00c6c6', '#0000FF', '#8B00FF', '#d500d5'
-];
+  worker.onmessage = (event: MessageEvent<TakeoutWorkerMessage>) => {
+    const message = event.data;
+    if (message.type === 'progress') {
+      onProgress(message.message);
+    } else {
+      worker.terminate();
+      if (message.type === 'error') reject(new Error(message.message));
+      else resolve(message.data);
+    }
+  };
+  worker.onerror = (event) => {
+    worker.terminate();
+    reject(new Error(event.message || 'The background parser stopped unexpectedly.'));
+  };
+  worker.postMessage({ file });
+});
 
+// Pie Chart Shape & Label Rendering
 const renderActiveShape = (props: PieSectorDataItem) => {
   const RADIAN = Math.PI / 180;
   const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
@@ -81,6 +156,134 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   );
 };
 
+// Intro Stickers Section
+const IntroStickers = ({ 
+  totalVideos, 
+  totalChannels, 
+  totalHoursWatched,
+  totalActiveDays 
+}: { 
+  totalVideos: number; 
+  totalChannels: number; 
+  totalHoursWatched: number; 
+  totalActiveDays: number;
+}) => {
+  return (
+    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-24">
+      <h2 id="stats-ready-header" className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
+        Your stats are ready! Take a look!
+      </h2>      
+      <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
+        <div className="flex-1 min-w-[280px] bg-blue-200 rounded-3xl p-8 flex flex-col items-center">
+          <span className="text-blue-600 font-semibold uppercase tracking-wider text-2xl mb-3">
+            Total Videos
+          </span>
+          <span className="text-6xl md:text-9xl font-extrabold text-blue-900">
+            {totalVideos}
+          </span>
+        </div>
+        
+        <div className="flex-1 min-w-[280px] bg-purple-200 rounded-3xl p-8 flex flex-col items-center">
+          <span className="text-purple-600 font-semibold uppercase tracking-wider text-2xl mb-3">
+            Total Channels
+          </span>
+          <span className="text-6xl md:text-9xl font-extrabold text-purple-900">
+            {totalChannels}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
+        <div className="flex-1 min-w-[280px] bg-red-200 rounded-3xl p-8 flex flex-col items-center">
+          <span className="text-red-600 font-semibold uppercase tracking-wider text-2xl mb-3">
+            Total Hours of Videos
+          </span>
+          <span className="text-6xl md:text-9xl font-extrabold text-red-900">
+            {totalHoursWatched}
+          </span>
+        </div>
+        
+        <div className="flex-1 min-w-[280px] bg-green-200 rounded-3xl p-8 flex flex-col items-center">
+          <span className="text-green-600 font-semibold uppercase tracking-wider text-2xl mb-3">
+            Active Days on YouTube
+          </span>
+          <span className="text-6xl md:text-9xl font-extrabold text-green-900">
+            {totalActiveDays}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Bar Chart Object
+const BarGraph = ({
+  title,
+  data,
+  showIntervalTabs = false,
+  timeFilter,
+  setTimeFilter,
+}: {
+  title?: string;
+  data: BarGraphDatum[];
+  showIntervalTabs?: boolean;
+  timeFilter?: TimeFilter;
+  setTimeFilter?: (filter: TimeFilter) => void;
+}) => {
+  return (
+    <div className="relative flex w-full flex-col items-center justify-center bg-white">
+      <span className="mb-2 text-4xl font-medium text-slate-700">
+        {title}
+      </span>
+      {showIntervalTabs && setTimeFilter && timeFilter && (
+        <div className="my-2 flex flex-wrap justify-center gap-2 px-6" role="group" aria-label="Video chart interval">
+          {intervals.map((interval) => {
+            const isActive = timeFilter === interval;
+            return (
+              <button
+                key={interval}
+                type="button"
+                aria-pressed={isActive}
+                className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'border-blue-500 bg-blue-500 text-white'
+                    : 'border-blue-500 bg-transparent text-blue-500 hover:bg-blue-50'
+                }`}
+                onClick={() => setTimeFilter(interval)}
+              >
+                {interval}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="h-[70vh] w-full max-w-8xl bg-white px-4 pb-2 pt-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#64748B" />
+            <XAxis 
+              dataKey="label" 
+              tick={{ fill: '#334155', fontSize: 16 }} 
+              tickLine={false}
+              axisLine={true} 
+              angle={-45} 
+              textAnchor="end"
+              height={80}
+              tickFormatter={(val) => val.length > 20 ? val.substring(0, 20) + '...' : val}
+            />
+            <YAxis tick={{ fill: '#334155' }} tickLine={false} axisLine={false} />
+            <Tooltip 
+              cursor={{ fill: '#d0d0d0' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', fontSize: 18, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+            <Bar dataKey="x" name="Videos Watched" fill="#ef4444" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+// Pie Chart Object
 const PieGraph = ({
   title,
   data,
@@ -140,6 +343,7 @@ const PieGraph = ({
   );
 };
 
+// Leaderboard Object
 const LeaderboardChart = ({
   title,
   data,
@@ -218,41 +422,25 @@ const LeaderboardChart = ({
   );
 };
 
-const TITLE_STOP_WORDS = new Set([
-  'a', 'an', 'the', 'this', 'that', 'these', 'those', 'each', 'every', 'all', 'both', 
-  'some', 'any', 'few', 'more', 'most', 'other', 'another', 'such', 'no', 'nor',
-  'and', 'or', 'but', 'if', 'because', 'as', 'until', 'while', 'of', 'at', 'by', 'for', 
-  'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after', 
-  'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 
-  'again', 'further', 'then', 'once', 'so', 'than', 'too', 'very', 'i', 'me', 'my', 'myself', 
-  'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 
-  'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 
-  'their', 'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'whose', 'am', 'is', 'are', 'was', 
-  'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'would', 
-  'should', 'could', 'ought', 'can', 'will', 'shall', 'may', 'might', 'must', 'im', 'youre', 'hes', 
-  'shes', 'its', 'were', 'theyre', 'ive', 'youve', 'weve', 'theyve', 'id', 'youd', 'hed', 'shed', 'wed', 
-  'theyd', 'ill', 'youll', 'hell', 'shell', 'well', 'theyll', 'isnt', 'arent', 'wasnt', 'werent', 
-  'hasnt', 'havent', 'hadnt', 'doesnt', 'dont', 'didnt', 'wont', 'wouldnt', 'shant', 'shouldnt', 
-  'cant', 'cannot', 'couldnt', 'mustnt', 'lets', 'thats', 'whos', 'whats', 'heres', 'theres', 'whens', 
-  'wheres', 'whys', 'hows', 'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 
-  'really', 'even', 'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 
-  'making', 'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
-  'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play', 'video', 'videos', 'official', 
-  'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 
-  'feat', 'featuring', 'shorts', 'short', 'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 
-  'audio', 'lyric', 'lyrics', 'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 
-  'youtube', 'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou'
-]);
-
+// Word Cloud Object
 const WordCloudChart = ({
   title,
   data,
-  maxWords = 250,
 }: {
   title?: string;
   data: WordCloudDatum[];
   maxWords?: number;
 }) => {
+
+  const CLOUD_COLORS = [
+  '#FF1744', '#FF9100', '#e0cf13', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
+  '#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
+  '#F44336', '#FF9800', '#e9d837', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#eb5cda',
+  '#EF5350', '#FFA726', '#e9d736', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
+  '#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#f83edf',
+  '#FF0040', '#FF7F00', '#e4c309', '#33FF33', '#00c6c6', '#0000FF', '#8B00FF', '#d500d5'
+  ];
+
   const startOffset = useMemo(() => Math.floor(Math.random() * CLOUD_COLORS.length), []);
 
   const getCyclicColor = (index: number) => {
@@ -324,235 +512,26 @@ const WordCloudChart = ({
   );
 };
 
-const quickFilters = [
-  { label: 'All Data (Default)' },
-  { label: 'Last Week', amount: 1, unit: 'week' },
-  { label: 'Last 2 Weeks', amount: 2, unit: 'week' },
-  { label: 'Last Month', amount: 1, unit: 'month' },
-  { label: 'Last 3 Months', amount: 3, unit: 'month' },
-  { label: 'Last 6 Months', amount: 6, unit: 'month' },
-  { label: 'Last Year', amount: 1, unit: 'year' },
-  { label: 'Last 2 Years', amount: 2, unit: 'year' },
-  { label: 'Last 3 Years', amount: 3, unit: 'year' },
-] as const;
-
-type QuickFilter = (typeof quickFilters)[number];
-const rangeDateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-});
-
-const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
-  if (!('amount' in filter)) return undefined;
-
-  const to = new Date();
-  to.setHours(0, 0, 0, 0);
-  const from = new Date(to);
-
-  if (filter.unit === 'week') {
-    const days = filter.amount * 7;
-    from.setDate(from.getDate() - days);
-  } else {
-    const dayOfMonth = from.getDate();
-    from.setDate(1);
-    if (filter.unit === 'month') {
-      from.setMonth(from.getMonth() - filter.amount);
-    } else {
-      from.setFullYear(from.getFullYear() - filter.amount);
-    }
-    const lastDayOfMonth = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate();
-    from.setDate(Math.min(dayOfMonth, lastDayOfMonth));
-  }
-
-  return { from, to };
-};
-
-interface YouTubeActivity {
-  title?: string;
-  titleUrl?: string;
-  time?: string;
-  channelName?: string; 
-  details?: any; 
-  duration?: number;
-  publish_date?: string;
-  category_id?: number;
-}
-
-interface VideoMetadata extends YouTubeActivity {
-  id: string;
-}
-
-type TakeoutWorkerMessage =
-  | { type: 'progress'; message: string }
-  | { type: 'result'; data: YouTubeActivity[] }
-  | { type: 'error'; message: string };
-
-const parseTakeoutInWorker = (
-  file: File,
-  onProgress: (message: string) => void,
-): Promise<YouTubeActivity[]> => new Promise((resolve, reject) => {
-  const worker = new Worker(new URL('./takeout-parser.worker.ts', import.meta.url), { type: 'module' });
-
-  worker.onmessage = (event: MessageEvent<TakeoutWorkerMessage>) => {
-    const message = event.data;
-    if (message.type === 'progress') {
-      onProgress(message.message);
-    } else {
-      worker.terminate();
-      if (message.type === 'error') reject(new Error(message.message));
-      else resolve(message.data);
-    }
-  };
-  worker.onerror = (event) => {
-    worker.terminate();
-    reject(new Error(event.message || 'The background parser stopped unexpectedly.'));
-  };
-  worker.postMessage({ file });
-});
-
-const IntroStickers = ({ 
-  totalVideos, 
-  totalChannels, 
-  totalHoursWatched,
-  totalActiveDays 
-}: { 
-  totalVideos: number; 
-  totalChannels: number; 
-  totalHoursWatched: number; 
-  totalActiveDays: number;
-}) => {
-  return (
-    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-24">
-      <h2 id="stats-ready-header" className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
-        Your stats are ready! Take a look!
-      </h2>      
-      <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
-        <div className="flex-1 min-w-[280px] bg-blue-200 rounded-3xl p-8 flex flex-col items-center">
-          <span className="text-blue-600 font-semibold uppercase tracking-wider text-2xl mb-3">
-            Total Videos
-          </span>
-          <span className="text-6xl md:text-9xl font-extrabold text-blue-900">
-            {totalVideos}
-          </span>
-        </div>
-        
-        <div className="flex-1 min-w-[280px] bg-purple-200 rounded-3xl p-8 flex flex-col items-center">
-          <span className="text-purple-600 font-semibold uppercase tracking-wider text-2xl mb-3">
-            Total Channels
-          </span>
-          <span className="text-6xl md:text-9xl font-extrabold text-purple-900">
-            {totalChannels}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
-        <div className="flex-1 min-w-[280px] bg-red-200 rounded-3xl p-8 flex flex-col items-center">
-          <span className="text-red-600 font-semibold uppercase tracking-wider text-2xl mb-3">
-            Total Hours of Videos
-          </span>
-          <span className="text-6xl md:text-9xl font-extrabold text-red-900">
-            {totalHoursWatched}
-          </span>
-        </div>
-        
-        <div className="flex-1 min-w-[280px] bg-green-200 rounded-3xl p-8 flex flex-col items-center">
-          <span className="text-green-600 font-semibold uppercase tracking-wider text-2xl mb-3">
-            Active Days on YouTube
-          </span>
-          <span className="text-6xl md:text-9xl font-extrabold text-green-900">
-            {totalActiveDays}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
-type TimeFilter = 'By Day' | 'By Week' | 'By Month' | 'By Year';
-
-const BarGraph = ({
-  title,
-  data,
-  showIntervalTabs = false,
-  timeFilter,
-  setTimeFilter,
-}: {
-  title?: string;
-  data: BarGraphDatum[];
-  showIntervalTabs?: boolean;
-  timeFilter?: TimeFilter;
-  setTimeFilter?: (filter: TimeFilter) => void;
-}) => {
-  return (
-    <div className="relative flex w-full flex-col items-center justify-center bg-white">
-      <span className="mb-2 text-4xl font-medium text-slate-700">
-        {title}
-      </span>
-      {showIntervalTabs && setTimeFilter && timeFilter && (
-        <div className="my-2 flex flex-wrap justify-center gap-2 px-6" role="group" aria-label="Video chart interval">
-          {intervals.map((interval) => {
-            const isActive = timeFilter === interval;
-            return (
-              <button
-                key={interval}
-                type="button"
-                aria-pressed={isActive}
-                className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'border-blue-500 bg-blue-500 text-white'
-                    : 'border-blue-500 bg-transparent text-blue-500 hover:bg-blue-50'
-                }`}
-                onClick={() => setTimeFilter(interval)}
-              >
-                {interval}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      <div className="h-[70vh] w-full max-w-8xl bg-white px-4 pb-2 pt-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#64748B" />
-            <XAxis 
-              dataKey="label" 
-              tick={{ fill: '#334155', fontSize: 16 }} 
-              tickLine={false}
-              axisLine={true} 
-              angle={-45} 
-              textAnchor="end"
-              height={80}
-              tickFormatter={(val) => val.length > 20 ? val.substring(0, 20) + '...' : val}
-            />
-            <YAxis tick={{ fill: '#334155' }} tickLine={false} axisLine={false} />
-            <Tooltip 
-              cursor={{ fill: '#d0d0d0' }}
-              contentStyle={{ borderRadius: '8px', border: 'none', fontSize: 18, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-            <Bar dataKey="x" name="Videos Watched" fill="#ef4444" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-};
-
+//////////////////////////// Start of App ////////////////////////////
 function App() {
+  // File Name State
   const [selectedFilename, setSelectedFilename] = useState('');
 
+  // Parsed Data State
   const [parsedData, setParsedData] = useState<YouTubeActivity[]>([]);
   const [isParsing, setIsParsing] = useState(false);
   const [processingPercent, setProcessingPercent] = useState<number>(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  // Interval Filter State
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('By Day');
 
+  // Help Popup State
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpCloseRef = useRef<HTMLButtonElement>(null);
 
+  // Settings Popup States
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const settingsCloseRef = useRef<HTMLButtonElement>(null);
@@ -563,7 +542,7 @@ function App() {
   const [excludeLong, setExcludeLong] = useState<boolean>(false);
   const [excludeRepeats, setExcludeRepeats] = useState<boolean>(false);
 
-
+  // Help Popup Use Effects
   useEffect(() => {
     if (isHelpOpen) helpCloseRef.current?.focus();
   }, [isHelpOpen]);
@@ -573,6 +552,7 @@ function App() {
     helpButtonRef.current?.focus();
   };
 
+  // Settings Popup Use Effects
   useEffect(() => {
     if (isSettingsOpen) settingsCloseRef.current?.focus();
   }, [isSettingsOpen]);
@@ -582,6 +562,7 @@ function App() {
     settingsButtonRef.current?.focus();
   };
 
+  // File Upload Function
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -596,6 +577,7 @@ function App() {
 
       const rawData = await parseTakeoutInWorker(file, () => setProcessingPercent(0));
       
+      // Filtering out URLs to only contain video IDs
       const extractedData = rawData.filter(item => 
         item.title && item.title.startsWith("Watched ")
       );
@@ -619,6 +601,7 @@ function App() {
         if (id && validIdRegex.test(id)) uniqueIds.add(id);
       });
 
+      // Calls Supabase to find data for duplicate videos
       let metadata: VideoMetadata[] = [];
       if (uniqueIds.size > 0) {
         const apiBaseUrl = (import.meta.env.VITE_API_URL
@@ -659,6 +642,8 @@ function App() {
           setProcessingPercent(Math.floor((processedCount / idsArray.length) * 100));
         }
       }
+
+      // Merge parser data with Supabase data
       const metadataMap = new Map(metadata.map((item) => [item.id, item]));
       const mergedData = extractedData.map(video => {
         let id = null;
@@ -693,6 +678,7 @@ function App() {
     }
   };
 
+  // Custom Settings Functions
   const filteredData = useMemo(() => {
     let data = parsedData;
     if (selectedRange?.from && selectedRange?.to) {
@@ -765,6 +751,7 @@ function App() {
     return data;
   }, [parsedData, selectedRange, excludeMusic, excludeShorts, excludeLong, excludeRepeats]);
 
+  // Functions to only allow the random weeks and months selected to have videos
   const weeksWithVideos = useMemo(() => {
     const map = new Map<number, { from: Date; to: Date }>();
     for (let i = 0; i < parsedData.length; i++) {
@@ -801,6 +788,7 @@ function App() {
     return Array.from(map.values());
   }, [parsedData]);
 
+  // Random Week Function
   const handleRandomWeek = () => {
     if (weeksWithVideos.length === 0) return;
     let randomIndex = Math.floor(Math.random() * weeksWithVideos.length);
@@ -813,6 +801,7 @@ function App() {
     setActiveQuickFilter('Random Week' as any);
   };
 
+  // Random Month Function
   const handleRandomMonth = () => {
     if (monthsWithVideos.length === 0) return;
     let randomIndex = Math.floor(Math.random() * monthsWithVideos.length);
@@ -824,6 +813,15 @@ function App() {
     setSelectedRange(monthsWithVideos[randomIndex]);
     setActiveQuickFilter('Random Month' as any);
   };
+
+  // Intro Stickers Functions
+  const uniqueChannels = useMemo(() => {
+    const channels = new Set<string>();
+    for (const video of filteredData) {
+      if (video.channelName) channels.add(video.channelName);
+    }
+    return channels;
+  }, [filteredData]);
 
   const totalHoursWatched = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return 0;
@@ -850,94 +848,7 @@ function App() {
     return uniqueDays.size;
   }, [filteredData]);
 
-  const videoLengthData = useMemo(() => {
-    if (!filteredData || filteredData.length === 0) return [];
-    const buckets = {
-      '<2 minutes': 0, '2-5 minutes': 0, '5-10 minutes': 0, '10-20 minutes': 0,
-      '20-40 minutes': 0, '40-60 minutes': 0, '1-2 hours': 0, '2+ hours': 0,
-    };
-    filteredData.forEach(video => {
-      if (video.duration == null) return;
-      const minutes = video.duration / 60; 
-      if (minutes < 2) buckets['<2 minutes']++;
-      else if (minutes < 5) buckets['2-5 minutes']++;
-      else if (minutes < 10) buckets['5-10 minutes']++;
-      else if (minutes < 20) buckets['10-20 minutes']++;
-      else if (minutes < 40) buckets['20-40 minutes']++;
-      else if (minutes < 60) buckets['40-60 minutes']++;
-      else if (minutes < 120) buckets['1-2 hours']++;
-      else buckets['2+ hours']++;
-    });
-    
-    const labels = ['<2 minutes', '2-5 minutes', '5-10 minutes', '10-20 minutes', '20-40 minutes', '40-60 minutes', '1-2 hours', '2+ hours'];
-    const colors = ['#16a34a', '#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444', '#b91c1c', '#7f1d1d'];
-    
-    return labels
-      .map((name, i) => ({ name, value: buckets[name as keyof typeof buckets], fill: colors[i] }))
-      .filter(d => d.value > 0);
-  }, [filteredData]);
-
-  const publishDateData = useMemo(() => {
-    if (!filteredData || filteredData.length === 0) return [];
-    const buckets = {
-      '<1 day old': 0, '1-7 days old': 0, '1-4 weeks old': 0, '1-6 months old': 0,
-      '6-12 months old': 0, '1-5 years old': 0, '5-10 years old': 0, '10+ years old': 0,
-    };
-    
-    filteredData.forEach(video => {
-      if (!video.publish_date || !video.time) return;
-      const pubDate = new Date(video.publish_date).getTime();
-      const watchDate = new Date(video.time).getTime();
-      if (isNaN(pubDate) || isNaN(watchDate) || watchDate < pubDate) return;
-      
-      const diffDays = (watchDate - pubDate) / (1000 * 60 * 60 * 24);
-      if (diffDays < 1) buckets['<1 day old']++;
-      else if (diffDays < 7) buckets['1-7 days old']++;
-      else if (diffDays < 28) buckets['1-4 weeks old']++;
-      else if (diffDays < 182) buckets['1-6 months old']++;
-      else if (diffDays < 365) buckets['6-12 months old']++;
-      else if (diffDays < 1825) buckets['1-5 years old']++;
-      else if (diffDays < 3650) buckets['5-10 years old']++;
-      else buckets['10+ years old']++;
-    });
-    
-    const labels = ['<1 day old', '1-7 days old', '1-4 weeks old', '1-6 months old', '6-12 months old', '1-5 years old', '5-10 years old', '10+ years old'];
-    const colors = ['#fd0000', '#fd5900', '#ff9100', '#00d2d2', '#00a5d2', '#0074d2', '#003cd2', '#0013a6'];
-    
-    return labels
-      .map((name, i) => ({ name, value: buckets[name as keyof typeof buckets], fill: colors[i] }))
-      .filter(d => d.value > 0);
-  }, [filteredData]);
-
-  const categoryPieData: PieGraphDatum[] = useMemo(() => {
-    if (!filteredData || filteredData.length === 0) return [];
-    const counts = new Map<string, number>();
-    filteredData.forEach(video => {
-      if (video.category_id == null) return;
-
-      const catName = YOUTUBE_CATEGORY_MAP[video.category_id];
-      if (!catName) return; 
-
-      counts.set(catName, (counts.get(catName) || 0) + 1);
-    });
-    
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, value], index) => ({
-        name,
-        value,
-        fill: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
-      }));
-  }, [filteredData]);
-
-  const uniqueChannels = useMemo(() => {
-    const channels = new Set<string>();
-    for (const video of filteredData) {
-      if (video.channelName) channels.add(video.channelName);
-    }
-    return channels;
-  }, [filteredData]);
-
+  // Bar Chart Functions
   const chartData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
 
@@ -995,6 +906,7 @@ function App() {
     });
   }, [filteredData, timeFilter]);
 
+  // Fun Fact #1
   const highestWatchDay = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return null;
 
@@ -1028,6 +940,7 @@ function App() {
     return { count: maxCount, date: formattedDate };
   }, [filteredData]); 
 
+  // Fun Fact #2
   const channelMetrics = useMemo(() => {
     if (!filteredData || filteredData.length === 0) {
       return { chartData: [], fiftyPercent: 0 };
@@ -1062,7 +975,10 @@ function App() {
 
     return { chartData, fiftyPercent };
   }, [filteredData]);
+    const channelPercent = ((channelMetrics.fiftyPercent / uniqueChannels.size) * 100).toFixed(1);
 
+  // Pie Chart Functions
+  // Time of Day Pie Chart
   const pieTimeData = useMemo(() => {
     const timeSlots = [
       { name: '12:00am - 3:00am', fill: '#111827', value: 0 }, 
@@ -1092,6 +1008,103 @@ function App() {
     return timeSlots.filter(slot => slot.value > 0);
   }, [filteredData]);
 
+  // Video Length Pie Chart
+  const videoLengthData = useMemo(() => {
+    if (!filteredData || filteredData.length === 0) return [];
+    const buckets = {
+      '<2 minutes': 0, '2-5 minutes': 0, '5-10 minutes': 0, '10-20 minutes': 0,
+      '20-40 minutes': 0, '40-60 minutes': 0, '1-2 hours': 0, '2+ hours': 0,
+    };
+    filteredData.forEach(video => {
+      if (video.duration == null) return;
+      const minutes = video.duration / 60; 
+      if (minutes < 2) buckets['<2 minutes']++;
+      else if (minutes < 5) buckets['2-5 minutes']++;
+      else if (minutes < 10) buckets['5-10 minutes']++;
+      else if (minutes < 20) buckets['10-20 minutes']++;
+      else if (minutes < 40) buckets['20-40 minutes']++;
+      else if (minutes < 60) buckets['40-60 minutes']++;
+      else if (minutes < 120) buckets['1-2 hours']++;
+      else buckets['2+ hours']++;
+    });
+    
+    const labels = ['<2 minutes', '2-5 minutes', '5-10 minutes', '10-20 minutes', '20-40 minutes', '40-60 minutes', '1-2 hours', '2+ hours'];
+    const colors = ['#16a34a', '#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444', '#b91c1c', '#7f1d1d'];
+    
+    return labels
+      .map((name, i) => ({ name, value: buckets[name as keyof typeof buckets], fill: colors[i] }))
+      .filter(d => d.value > 0);
+  }, [filteredData]);
+
+  // Video Publish Date Pie Chart
+  const publishDateData = useMemo(() => {
+    if (!filteredData || filteredData.length === 0) return [];
+    const buckets = {
+      '<1 day old': 0, '1-7 days old': 0, '1-4 weeks old': 0, '1-6 months old': 0,
+      '6-12 months old': 0, '1-5 years old': 0, '5-10 years old': 0, '10+ years old': 0,
+    };
+    
+    filteredData.forEach(video => {
+      if (!video.publish_date || !video.time) return;
+      const pubDate = new Date(video.publish_date).getTime();
+      const watchDate = new Date(video.time).getTime();
+      if (isNaN(pubDate) || isNaN(watchDate) || watchDate < pubDate) return;
+      
+      const diffDays = (watchDate - pubDate) / (1000 * 60 * 60 * 24);
+      if (diffDays < 1) buckets['<1 day old']++;
+      else if (diffDays < 7) buckets['1-7 days old']++;
+      else if (diffDays < 28) buckets['1-4 weeks old']++;
+      else if (diffDays < 182) buckets['1-6 months old']++;
+      else if (diffDays < 365) buckets['6-12 months old']++;
+      else if (diffDays < 1825) buckets['1-5 years old']++;
+      else if (diffDays < 3650) buckets['5-10 years old']++;
+      else buckets['10+ years old']++;
+    });
+    
+    const labels = ['<1 day old', '1-7 days old', '1-4 weeks old', '1-6 months old', '6-12 months old', '1-5 years old', '5-10 years old', '10+ years old'];
+    const colors = ['#fd0000', '#fd5900', '#ff9100', '#00d2d2', '#00a5d2', '#0074d2', '#003cd2', '#0013a6'];
+
+    return labels
+      .map((name, i) => ({ name, value: buckets[name as keyof typeof buckets], fill: colors[i] }))
+      .filter(d => d.value > 0);
+  }, [filteredData]);
+
+  // YouTube Category Pie Chart
+  const categoryPieData: PieGraphDatum[] = useMemo(() => {
+
+    // Labels and Colors for Pie Charts and Word Cloud
+    const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
+      1: 'Film & Animation', 2: 'Autos & Vehicles', 10: 'Music', 15: 'Pets & Animals',
+      17: 'Sports', 19: 'Travel & Events', 20: 'Gaming', 22: 'People & Blogs',
+      23: 'Comedy', 24: 'Entertainment', 25: 'News & Politics', 26: 'Howto & Style',
+      27: 'Education', 28: 'Science & Technology', 29: 'Nonprofits & Activism'
+    };
+    const RAINBOW_COLORS = [
+      '#a200ff', '#3300ff', '#009dff', '#20c100', '#FFD600', '#ff7300', '#ff0000', '#ff00ea'
+    ];
+
+    if (!filteredData || filteredData.length === 0) return [];
+    const counts = new Map<string, number>();
+    filteredData.forEach(video => {
+      if (video.category_id == null) return;
+
+      const catName = YOUTUBE_CATEGORY_MAP[video.category_id];
+      if (!catName) return; 
+
+      counts.set(catName, (counts.get(catName) || 0) + 1);
+    });
+    
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, value], index) => ({
+        name,
+        value,
+        fill: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
+      }));
+  }, [filteredData]);
+
+  // Leaderboard Functions
+  // Most Watched Videos Leaderboard 
   const topVideosData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
     const videoCounts = new Map<string, { count: number; title: string; channel: string }>();
@@ -1144,7 +1157,8 @@ function App() {
       }));
   }, [filteredData]);
 
-const longestBingeData = useMemo(() => {
+  // Longest Binges Leaderboard
+  const longestBingeData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
 
     const channelStreaks = new Map<string, { maxStreak: number; desc: string; startTitle: string }>();
@@ -1199,28 +1213,56 @@ const longestBingeData = useMemo(() => {
       }
     }
 
-  return Array.from(channelStreaks.entries())
-      .sort((a, b) => b[1].maxStreak - a[1].maxStreak) 
-      .slice(0, 10)
-      .map(([channel, data]) => {
-        let dateString = "";
-        if (data.desc) {
-          dateString = `on ${new Date(data.desc).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
-        }
-        
-        const finalLabel = data.startTitle 
-          ? `${channel} - Started with: "${data.startTitle}"`
-          : channel;
+    return Array.from(channelStreaks.entries())
+    .sort((a, b) => b[1].maxStreak - a[1].maxStreak) 
+    .slice(0, 10)
+    .map(([channel, data]) => {
+      let dateString = "";
+      if (data.desc) {
+        dateString = `on ${new Date(data.desc).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
+      }
+      
+      const finalLabel = data.startTitle 
+        ? `${channel} - Started with: "${data.startTitle}"`
+        : channel;
 
-        return { 
-          label: finalLabel, 
-          value: data.maxStreak,
-          desc: dateString 
-        };
-      });
+      return { 
+        label: finalLabel, 
+        value: data.maxStreak,
+        desc: dateString 
+      };
+    });
   }, [filteredData]);
 
+  // Word Cloud Functions
   const titleWordCloudData = useMemo(() => {
+
+    const TITLE_STOP_WORDS = new Set([
+      'a', 'an', 'the', 'this', 'that', 'these', 'those', 'each', 'every', 'all', 'both', 
+      'some', 'any', 'few', 'more', 'most', 'other', 'another', 'such', 'no', 'nor',
+      'and', 'or', 'but', 'if', 'because', 'as', 'until', 'while', 'of', 'at', 'by', 'for', 
+      'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after', 
+      'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 
+      'again', 'further', 'then', 'once', 'so', 'than', 'too', 'very', 'i', 'me', 'my', 'myself', 
+      'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 
+      'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 
+      'their', 'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'whose', 'am', 'is', 'are', 'was', 
+      'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'would', 
+      'should', 'could', 'ought', 'can', 'will', 'shall', 'may', 'might', 'must', 'im', 'youre', 'hes', 
+      'shes', 'its', 'were', 'theyre', 'ive', 'youve', 'weve', 'theyve', 'id', 'youd', 'hed', 'shed', 'wed', 
+      'theyd', 'ill', 'youll', 'hell', 'shell', 'well', 'theyll', 'isnt', 'arent', 'wasnt', 'werent', 
+      'hasnt', 'havent', 'hadnt', 'doesnt', 'dont', 'didnt', 'wont', 'wouldnt', 'shant', 'shouldnt', 
+      'cant', 'cannot', 'couldnt', 'mustnt', 'lets', 'thats', 'whos', 'whats', 'heres', 'theres', 'whens', 
+      'wheres', 'whys', 'hows', 'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 
+      'really', 'even', 'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 
+      'making', 'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
+      'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play', 'video', 'videos', 'official', 
+      'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 
+      'feat', 'featuring', 'shorts', 'short', 'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 
+      'audio', 'lyric', 'lyrics', 'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 
+      'youtube', 'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou'
+    ]);
+
     if (!filteredData || filteredData.length === 0) return [];
 
     const wordMap = new Map<string, { count: number; casingCounts: Map<string, number> }>();
@@ -1321,24 +1363,25 @@ const longestBingeData = useMemo(() => {
     });
   }, [filteredData]);
 
-  const channelPercent = ((channelMetrics.fiftyPercent / uniqueChannels.size) * 100).toFixed(1);
-
+  // Frontend element layout
   return (
     <>
       <div className="min-h-svh overflow-x-hidden bg-slate-50 text-slate-700">
+        {/* Logo */}
         <header className="px-6 py-4">
           <div className="flex">
             <img src={LogoL} alt="StatsHero Logo" className="w-8 mr-4"/>
             <p className="text-slate-500 text-lg">@Josh-T-Works</p>
           </div>
         </header>
-
         <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
+          {/* Hero Section */}
           <h1 className="mb-10 text-center text-6xl font-semibold text-slate-900">
             Welcome to StatsHero!
           </h1>
 
           <section className="grid items-center gap-12 md:grid-cols-2">
+            {/* Text Left */}
             <div className="space-y-6 text-top text-lg leading-relaxed">
               <p>
                 Have you ever wanted a broad snapshot of your YouTube activity? <br />
@@ -1366,8 +1409,8 @@ const longestBingeData = useMemo(() => {
               </p>
             </div>
 
+            {/* Images Right */}
             <div className="mx-auto flex h-90 w-full gap-3">
-
               <div className="flex w-[30%] flex-col justify-between gap-3">
                 <div className="h-[50%] w-full overflow-hidden">
                   <img 
@@ -1405,6 +1448,7 @@ const longestBingeData = useMemo(() => {
             </div>
           </section>
 
+          {/* Upload Button & Text */}
           <div className="mt-16 flex flex-col items-center gap-3">
             <label htmlFor="takeout-upload" className="cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-400">
               Upload Takeout file
@@ -1422,11 +1466,11 @@ const longestBingeData = useMemo(() => {
                 event.currentTarget.value = '';
               }}
             />
-
             {uploadError && <p role="alert" className="text-sm text-red-600">{uploadError}</p>}
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
 
+          {/* Results Section */}
           {selectedFilename === 'MyActivity.json' && parsedData.length > 0 && (
             <section aria-label="Results layout preview" className="mt-12">  
             <button
@@ -1438,12 +1482,15 @@ const longestBingeData = useMemo(() => {
               Customize Filters
             </button>
             <div className="relative left-1/2 w-screen -translate-x-1/2">
+              {/* Intro Stickers */}
               <IntroStickers 
                 totalVideos={filteredData.length}
                 totalChannels={uniqueChannels.size}
                 totalHoursWatched={totalHoursWatched}
                 totalActiveDays={totalActiveDays}
               />
+
+              {/* Bar Graphs & Fun Facts */}
               <BarGraph 
                 title="Number of Videos Watched" 
                 data={chartData} 
@@ -1454,6 +1501,8 @@ const longestBingeData = useMemo(() => {
               <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-red-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
               <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-red-500 mr-1.5">{channelPercent}%</b> of total channels!)</span>
+              
+              {/* Pie Charts */}
               <div className="grid grid-cols-2 gap-2 md:gap-4">
                 <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="Calculated using your device's current time zone, not the location where you watched the videos." />
                 <PieGraph title="Length of Watched Videos" data={videoLengthData} />
@@ -1463,9 +1512,15 @@ const longestBingeData = useMemo(() => {
                 <PieGraph title="Age of Videos Watched" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
               </div>
+
+              {/* Leaderboards */}
               <LeaderboardChart title="Most Rewatched Videos" data={topVideosData} />
               <LeaderboardChart title="Longest Channel Binges" data={longestBingeData} />
+
+              {/* Word Cloud */}
               <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
+
+              {/* Final Message */}
               <div className="bg-yellow-500 rounded-lg mx-auto max-w-5xl p-6 text-center">
                 <h1 className="text-6xl text-white font-semibold">And that's it!</h1> <br />
                 <p className="text-2xl text-white">
@@ -1482,7 +1537,8 @@ const longestBingeData = useMemo(() => {
         )}
       </main>
     </div>
-
+      
+      {/* Help Popup */}
       <div 
         className={`fixed inset-0 z-50 transition-opacity duration-300 ease-out ${
           isHelpOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -1500,19 +1556,19 @@ const longestBingeData = useMemo(() => {
               <li>In <b>Step 1: Select data to include</b>, complete the following:
                 <ul className="mt-1.5 list-none space-y-1.5 pl-4 text-slate-600">
                   <li><span className="font-semibold text-slate-800">a.</span> Deselect all products, then scroll down and select "My Activity".</li>
-                  <li><span className="font-semibold text-slate-800">b.</span> Click "All activity data included", then "Deselect All", select "YouTube", and click "OK".</li>
-                  <li><span className="font-semibold text-slate-800">c.</span> Click "Multiple formats", change "Activity records" from "HTML" to "JSON", and click "OK".</li>
+                  <li><span className="font-semibold text-slate-800">b.</span> Click "Multiple formats", change "Activity records" from "HTML" to "JSON", and click "OK".</li>
+                  <li><span className="font-semibold text-slate-800">c.</span> Click "All activity data included", then "Deselect All", select "YouTube", and click "OK".</li>
                 </ul>
               </li>
               <li>In <b>Step 2: Choose file type, frequency & destination</b>, complete the following:
                 <ul className="mt-1.5 list-none space-y-1.5 pl-4 text-slate-600">
-                  <li><span className="font-semibold text-slate-800">a.</span> Select your preferred destination, and select "Export once" for the frequency.</li>
-                  <li><span className="font-semibold text-slate-800">b.</span> Select ".zip" for the file type, and "2 GB" for the file size. (The file will be much smaller than 2 GB)</li>
-                  <li><span className="font-semibold text-slate-800">c.</span> Click "Create export" and wait for your Takeout data to be collected. (This can take a while, so feel free to come back once it's done.)</li>
+                  <li><span className="font-semibold text-slate-800">a.</span> Select "Send download link via email" for the destination and "Export once" for the frequency.</li>
+                  <li><span className="font-semibold text-slate-800">b.</span> Select ".zip" for the file type and "2 GB" for the file size. (The file will be much smaller than 2 GB)</li>
+                  <li><span className="font-semibold text-slate-800">c.</span> Click "Create export" and wait for your export to be ready. (This can take a while, so feel free to come back once it's done.)</li>
                 </ul>
               </li>
-              <li>Once it's finished, retrieve the export from your preferred destination and unzip it.</li>
-              <li>Go to <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-base text-slate-800">Takeout &gt; My Activity &gt; YouTube &gt; MyActivity.json</code>, and upload that file to the website!</li>
+              <li>Once your export is ready, retrieve it from your destination and unzip it.</li>
+              <li>Go to <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-base text-slate-800">Takeout &gt; My Activity &gt; YouTube &gt; <b><u>MyActivity.json</u></b></code>, and upload that file to the website!</li>
             </ol>
             <div className="mt-6 flex justify-end border-t pt-4">
               <button type="button" className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400" onClick={closeHelpModal}>Close</button>
@@ -1520,7 +1576,8 @@ const longestBingeData = useMemo(() => {
           </div>
         </div>
       </div>
-
+      
+      {/* Settings Popup */}
       <div 
         className={`fixed inset-0 z-50 transition-opacity duration-200 ease-out ${
           isSettingsOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'

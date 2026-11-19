@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
+/* Blink Animation for Loading Screen */
 @keyframes blink {
   50% { opacity: 1; }
   0%, 100% { opacity: 0.4; }
 }
 .animate-blink {
-  /* step-start creates a sharp on/off blink. Change to ease-in-out for a smooth fade. */
   animation: blink 1s step-start infinite; 
 }
