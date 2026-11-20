@@ -1,5 +1,5 @@
 // Necessary Packages
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useEffect, useRef, useState, useMemo, memo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
 import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
@@ -35,13 +35,34 @@ interface VideoMetadata extends YouTubeActivity {
   id: string;
 }
 
+// Takeout Worker File Processing
 type TakeoutWorkerMessage =
   | { type: 'progress'; message: string }
   | { type: 'result'; data: YouTubeActivity[] }
   | { type: 'error'; message: string };
 
-const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
-type TimeFilter = 'By Day' | 'By Week' | 'By Month' | 'By Year';
+const parseTakeoutInWorker = (
+  file: File,
+  onProgress: (message: string) => void,
+): Promise<YouTubeActivity[]> => new Promise((resolve, reject) => {
+  const worker = new Worker(new URL('./takeout-parser.worker.ts', import.meta.url), { type: 'module' });
+
+  worker.onmessage = (event: MessageEvent<TakeoutWorkerMessage>) => {
+    const message = event.data;
+    if (message.type === 'progress') {
+      onProgress(message.message);
+    } else {
+      worker.terminate();
+      if (message.type === 'error') reject(new Error(message.message));
+      else resolve(message.data);
+    }
+  };
+  worker.onerror = (event) => {
+    worker.terminate();
+    reject(new Error(event.message || 'The background parser stopped unexpectedly.'));
+  };
+  worker.postMessage({ file });
+});
 
 // Quick Filter Labels & Function
 const quickFilters = [
@@ -86,74 +107,6 @@ const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
   }
 
   return { from, to };
-};
-
-// Takeout Worker File Processing
-const parseTakeoutInWorker = (
-  file: File,
-  onProgress: (message: string) => void,
-): Promise<YouTubeActivity[]> => new Promise((resolve, reject) => {
-  const worker = new Worker(new URL('./takeout-parser.worker.ts', import.meta.url), { type: 'module' });
-
-  worker.onmessage = (event: MessageEvent<TakeoutWorkerMessage>) => {
-    const message = event.data;
-    if (message.type === 'progress') {
-      onProgress(message.message);
-    } else {
-      worker.terminate();
-      if (message.type === 'error') reject(new Error(message.message));
-      else resolve(message.data);
-    }
-  };
-  worker.onerror = (event) => {
-    worker.terminate();
-    reject(new Error(event.message || 'The background parser stopped unexpectedly.'));
-  };
-  worker.postMessage({ file });
-});
-
-// Pie Chart Shape & Label Rendering
-const renderActiveShape = (props: PieSectorDataItem) => {
-  const RADIAN = Math.PI / 180;
-  const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
-  
-  const sin = Math.sin(-RADIAN * (midAngle ?? 0));
-  const cos = Math.cos(-RADIAN * (midAngle ?? 0));
-  const sx = (cx ?? 0) + ((outerRadius ?? 0) + 10) * cos;
-  const sy = (cy ?? 0) + ((outerRadius ?? 0) + 10) * sin;
-  const mx = (cx ?? 0) + ((outerRadius ?? 0) + 18) * cos;
-  const my = (cy ?? 0) + ((outerRadius ?? 0) + 18) * sin;
-
-  
-  const isBottomHalf =  sin >= 0;
-  const ex = mx;
-  const ey = my + (isBottomHalf ? 1 : -1) * 12;
-  const textAnchor = cos >= 0 ? 'start' : 'end';
-
-  return (
-    <g>
-      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-xl">
-        {(payload as any).name}
-      </text>
-      <Sector
-        cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius}
-        startAngle={startAngle} endAngle={endAngle} fill={fill}
-      />
-      <Sector
-        cx={cx} cy={cy} startAngle={startAngle} endAngle={endAngle}
-        innerRadius={(outerRadius as number) + 2} outerRadius={(outerRadius as number) + 8} fill={fill}
-      />
-      <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
-      <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
-      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#334155" className="font-medium text-lg">
-        {`${value} `}
-        <tspan className="text-sm">views</tspan>
-      </text>
-      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-lg">
-        {`(${((percent ?? 0) * 100).toFixed(2)}%)`}
-      </text>
-    </g>
-  );
 };
 
 // Intro Stickers Section
@@ -217,7 +170,9 @@ const IntroStickers = ({
 };
 
 // Bar Chart Object
-const BarGraph = ({
+const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
+type TimeFilter = 'By Day' | 'By Week' | 'By Month' | 'By Year';
+const BarGraph = memo(({
   title,
   data,
   showIntervalTabs = false,
@@ -281,10 +236,54 @@ const BarGraph = ({
       </div>
     </div>
   );
+});
+
+// Pie Chart Shape & Label Rendering
+const renderActiveShape = (props: PieSectorDataItem) => {
+  const RADIAN = Math.PI / 180;
+  const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
+  
+  const sin = Math.sin(-RADIAN * (midAngle ?? 0));
+  const cos = Math.cos(-RADIAN * (midAngle ?? 0));
+  const sx = (cx ?? 0) + ((outerRadius ?? 0) + 10) * cos;
+  const sy = (cy ?? 0) + ((outerRadius ?? 0) + 10) * sin;
+  const mx = (cx ?? 0) + ((outerRadius ?? 0) + 18) * cos;
+  const my = (cy ?? 0) + ((outerRadius ?? 0) + 18) * sin;
+
+  
+  const isBottomHalf =  sin >= 0;
+  const ex = mx;
+  const ey = my + (isBottomHalf ? 1 : -1) * 12;
+  const textAnchor = cos >= 0 ? 'start' : 'end';
+
+  return (
+    <g>
+      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-semibold text-xl">
+        {(payload as any).name}
+      </text>
+      <Sector
+        cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius}
+        startAngle={startAngle} endAngle={endAngle} fill={fill}
+      />
+      <Sector
+        cx={cx} cy={cy} startAngle={startAngle} endAngle={endAngle}
+        innerRadius={(outerRadius as number) + 2} outerRadius={(outerRadius as number) + 8} fill={fill}
+      />
+      <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
+      <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#334155" className="font-medium text-lg">
+        {`${value} `}
+        <tspan className="text-sm">views</tspan>
+      </text>
+      <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-lg">
+        {`(${((percent ?? 0) * 100).toFixed(2)}%)`}
+      </text>
+    </g>
+  );
 };
 
 // Pie Chart Object
-const PieGraph = ({
+const PieGraph = memo(({
   title,
   data,
   tooltip,
@@ -341,10 +340,10 @@ const PieGraph = ({
       </ResponsiveContainer>
     </div>
   );
-};
+});
 
 // Leaderboard Object
-const LeaderboardChart = ({
+const LeaderboardChart = memo(({
   title,
   data,
 }: {
@@ -420,10 +419,10 @@ const LeaderboardChart = ({
       </div>
     </div>
   );
-};
+});
 
 // Word Cloud Object
-const WordCloudChart = ({
+const WordCloudChart = memo(({
   title,
   data,
 }: {
@@ -510,7 +509,7 @@ const WordCloudChart = ({
       </div>
     </div>
   );
-};
+});
 
 //////////////////////////// Start of App ////////////////////////////
 function App() {
@@ -542,7 +541,7 @@ function App() {
   const [excludeLong, setExcludeLong] = useState<boolean>(false);
   const [excludeRepeats, setExcludeRepeats] = useState<boolean>(false);
 
-  // Help Popup Use Effects
+  // Help Popup Use Effect
   useEffect(() => {
     if (isHelpOpen) helpCloseRef.current?.focus();
   }, [isHelpOpen]);
@@ -552,7 +551,7 @@ function App() {
     helpButtonRef.current?.focus();
   };
 
-  // Settings Popup Use Effects
+  // Settings Popup Use Effect
   useEffect(() => {
     if (isSettingsOpen) settingsCloseRef.current?.focus();
   }, [isSettingsOpen]);
@@ -678,7 +677,7 @@ function App() {
     }
   };
 
-  // Custom Settings Functions
+  // Custom Settings Functionality
   const filteredData = useMemo(() => {
     let data = parsedData;
     if (selectedRange?.from && selectedRange?.to) {
@@ -1071,8 +1070,6 @@ function App() {
 
   // YouTube Category Pie Chart
   const categoryPieData: PieGraphDatum[] = useMemo(() => {
-
-    // Labels and Colors for Pie Charts and Word Cloud
     const YOUTUBE_CATEGORY_MAP: Record<number, string> = {
       1: 'Film & Animation', 2: 'Autos & Vehicles', 10: 'Music', 15: 'Pets & Animals',
       17: 'Sports', 19: 'Travel & Events', 20: 'Gaming', 22: 'People & Blogs',
@@ -1237,6 +1234,7 @@ function App() {
   // Word Cloud Functions
   const titleWordCloudData = useMemo(() => {
 
+    // Stop words to exclude from the word cloud (except for trigrams)
     const TITLE_STOP_WORDS = new Set([
       'a', 'an', 'the', 'this', 'that', 'these', 'those', 'each', 'every', 'all', 'both', 
       'some', 'any', 'few', 'more', 'most', 'other', 'another', 'such', 'no', 'nor',
@@ -1323,10 +1321,12 @@ function App() {
 
         const next = processedTokens[j + 1];
         
+        // Extract 2-Word Phrase if both words are not stop words
         if (next.isValid) {
           const bigramLower = `${current.cleanLower} ${next.cleanLower}`;
           const bigramOriginal = `${current.original} ${next.original}`;
           recordPhrase(bigramLower, bigramOriginal);
+          continue;
         }
 
         // Extract 3-Word Phrase (Trigram) ONLY if the middle word is a stop word
@@ -1540,7 +1540,7 @@ function App() {
       
       {/* Help Popup */}
       <div 
-        className={`fixed inset-0 z-50 transition-opacity duration-300 ease-out ${
+        className={`fixed inset-0 z-50 transition-opacity duration-200 ease-out ${
           isHelpOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
@@ -1637,7 +1637,7 @@ function App() {
               </div>
 
               <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-10">
-                <div className="relative flex-shrink-0">
+                <div className="relative flex-shrink-0 p-4">
                   <DayPicker
                     mode="range"
                     captionLayout="dropdown"
@@ -1649,7 +1649,7 @@ function App() {
                     fixedWeeks
                   />
                   {selectedRange?.from && selectedRange.to && (
-                    <p className="absolute -bottom-0 left-0 whitespace-nowrap mt-2 text-md font-medium text-slate-700" aria-live="polite">
+                    <p className="absolute -bottom-4 left-0 whitespace-nowrap mt-2 text-md font-medium text-slate-700" aria-live="polite">
                       <b className="mr-1.5">Selected Date Range:</b> {rangeDateFormatter.format(selectedRange.from)} – {rangeDateFormatter.format(selectedRange.to)}
                     </p>
                   )}
