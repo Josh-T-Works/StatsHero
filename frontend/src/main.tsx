@@ -1,5 +1,5 @@
 // Necessary Packages
-import { useEffect, useRef, useState, useMemo, memo } from 'react'
+import { useEffect, useRef, useState, useDeferredValue, useMemo, memo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Sector, type PieSectorDataItem, Cell, LabelList } from 'recharts'
 import { Wordcloud as VisxWordCloud } from '@visx/wordcloud'
@@ -24,6 +24,7 @@ interface YouTubeActivity {
   title?: string;
   titleUrl?: string;
   time?: string;
+  parsedTime?: number; // Pre-parsed timestamp for faster filtering
   channelName?: string; 
   details?: any; 
   duration?: number;
@@ -530,7 +531,7 @@ function App() {
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Settings Popup States
+// Settings Popup States
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const settingsCloseRef = useRef<HTMLButtonElement>(null);
@@ -540,6 +541,13 @@ function App() {
   const [excludeShorts, setExcludeShorts] = useState<boolean>(false);
   const [excludeLong, setExcludeLong] = useState<boolean>(false);
   const [excludeRepeats, setExcludeRepeats] = useState<boolean>(false);
+
+  // Deferred Filter States for Performance
+  const deferredSelectedRange = useDeferredValue(selectedRange);
+  const deferredExcludeMusic = useDeferredValue(excludeMusic);
+  const deferredExcludeShorts = useDeferredValue(excludeShorts);
+  const deferredExcludeLong = useDeferredValue(excludeLong);
+  const deferredExcludeRepeats = useDeferredValue(excludeRepeats);
 
   // Help Popup Use Effect
   useEffect(() => {
@@ -656,10 +664,18 @@ function App() {
         const meta = id ? metadataMap.get(id) : null;
         return {
           ...video,
+          parsedTime: video.time ? Date.parse(video.time) : undefined, // Calculate numerical timestamp once
           duration: meta?.duration,
           publish_date: meta?.publish_date,
           category_id: meta?.category_id,
         };
+      });
+
+      // Sort chronologically just once here
+      mergedData.sort((a, b) => {
+        const timeA = a.parsedTime ?? 0;
+        const timeB = b.parsedTime ?? 0;
+        return timeA - timeB;
       });
 
       setParsedData(mergedData);
@@ -677,20 +693,21 @@ function App() {
     }
   };
 
+
   // Custom Settings Functionality
   const filteredData = useMemo(() => {
     let data = parsedData;
-    if (selectedRange?.from && selectedRange?.to) {
-      const start = selectedRange.from.getTime();
-      const end = new Date(selectedRange.to).setHours(23, 59, 59, 999);
+    
+    if (deferredSelectedRange?.from && deferredSelectedRange?.to) {
+      const start = deferredSelectedRange.from.getTime();
+      const end = new Date(deferredSelectedRange.to).setHours(23, 59, 59, 999);
       data = data.filter(video => {
-        if (!video.time) return false;
-        const time = Date.parse(video.time);
-        return !isNaN(time) && time >= start && time <= end;
+        if (video.parsedTime === undefined) return false;
+        return !isNaN(video.parsedTime) && video.parsedTime >= start && video.parsedTime <= end;
       });
     }
 
-    if (excludeMusic) {
+    if (deferredExcludeMusic) {
       data = data.filter(video => {
         if (video.category_id === 10) return false;
         const titleLower = video.title?.toLowerCase() || "";
@@ -700,24 +717,25 @@ function App() {
       });
     }
 
-    if (excludeShorts) {
+    if (deferredExcludeShorts) {
       data = data.filter(video => {
         if (video.duration !== undefined && video.duration <= 180) return false;
         return true;
       });
     }
 
-    if (excludeLong) {
+    if (deferredExcludeLong) {
       data = data.filter(video => {
         if (video.duration !== undefined && video.duration >= 3600) return false;
         else return true;
       });
     }
 
-    if (excludeRepeats) {
+    if (deferredExcludeRepeats) {
+      // Sort using the pre-calculated numerical timestamp
       const chronologicalData = [...data].sort((a, b) => {
-        const timeA = a.time ? Date.parse(a.time) : 0;
-        const timeB = b.time ? Date.parse(b.time) : 0;
+        const timeA = a.parsedTime ?? 0;
+        const timeB = b.parsedTime ?? 0;
         return timeA - timeB;
       });
 
@@ -726,17 +744,13 @@ function App() {
 
       for (let i = 0; i < chronologicalData.length; i++) {
         const video = chronologicalData[i];
-        if (!video.titleUrl || !video.time) {
+        
+        if (!video.titleUrl || video.parsedTime === undefined || isNaN(video.parsedTime)) {
           validSet.add(video);
           continue;
         }
 
-        const time = Date.parse(video.time);
-        if (isNaN(time)) {
-          validSet.add(video);
-          continue;
-        }
-
+        const time = video.parsedTime;
         const lastSeen = seenVideos.get(video.titleUrl);
         if (lastSeen && (time - lastSeen) < 604800000) continue; 
 
@@ -748,7 +762,14 @@ function App() {
     }
 
     return data;
-  }, [parsedData, selectedRange, excludeMusic, excludeShorts, excludeLong, excludeRepeats]);
+  }, [
+    parsedData, 
+    deferredSelectedRange, 
+    deferredExcludeMusic, 
+    deferredExcludeShorts, 
+    deferredExcludeLong, 
+    deferredExcludeRepeats
+  ]);
 
   // Functions to only allow the random weeks and months selected to have videos
   const weeksWithVideos = useMemo(() => {
@@ -1660,7 +1681,10 @@ function App() {
                     <p className="mb-3 text-lg font-medium text-slate-700">Additional Settings</p>
                     <div className="flex flex-col gap-3">
                       <label className="flex items-start gap-3">
-                        <input type="checkbox" checked={excludeMusic} onChange={(e) => setExcludeMusic(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                        <input 
+                          type="checkbox" 
+                          checked={excludeMusic} 
+                          onChange={(e) => setExcludeMusic(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">
                           Exclude Videos Labeled as Music <span className="text-slate-500">(Recommended)</span>
                         </span>
