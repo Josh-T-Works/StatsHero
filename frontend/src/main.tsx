@@ -115,18 +115,23 @@ const IntroStickers = ({
   totalVideos, 
   totalChannels, 
   totalHoursWatched,
-  totalActiveDays 
+  totalActiveDays,
+  startDate,
+  endDate
 }: { 
   totalVideos: number; 
   totalChannels: number; 
   totalHoursWatched: number; 
   totalActiveDays: number;
+  startDate: string;
+  endDate: string;
 }) => {
   return (
     <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-24">
-      <h2 id="stats-ready-header" className="text-4xl md:text-5xl font-semibold text-slate-800 tracking-tight mb-6">
+      <h2 className="text-5xl font-semibold text-slate-800">
         Your stats are ready! Take a look!
       </h2>      
+      <p className="text-2xl mb-6" id="stats-ready-header">(Found data from <b>{startDate}</b> to <b>{endDate}</b>)</p>
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
         <div className="flex-1 min-w-[280px] bg-blue-200 rounded-3xl p-8 flex flex-col items-center">
           <span className="text-blue-600 font-semibold uppercase tracking-wider text-2xl mb-3">
@@ -536,7 +541,7 @@ function App() {
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const settingsCloseRef = useRef<HTMLButtonElement>(null);
   const [selectedRange, setSelectedRange] = useState<DateRange | undefined>();
-  const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data');
+  const [activeQuickFilter, setActiveQuickFilter] = useState<QuickFilter['label'] | undefined>('All Data (Default)');
   const [excludeMusic, setExcludeMusic] = useState<boolean>(true);
   const [excludeShorts, setExcludeShorts] = useState<boolean>(false);
   const [excludeLong, setExcludeLong] = useState<boolean>(false);
@@ -710,8 +715,8 @@ function App() {
     if (deferredExcludeMusic) {
       data = data.filter(video => {
         if (video.category_id === 10) return false;
-        const titleLower = video.title?.toLowerCase() || "";
-        const isMusicTitle = /audio|lyrics|mv|ost|soundtrack|music|theme|playlist/.test(titleLower);
+        const titleLower = (video.title || "").normalize('NFKD').toLowerCase() || "";
+        const isMusicTitle = /\b(audio|lyrics|mv|ost|soundtrack|music|theme|playlist|pop|song|album|cover|remix|concert|instrumental|acoustic|lofi|beats|karaoke|ep|vocal)\b/.test(titleLower);
         if (isMusicTitle) return false;
         return true;
       });
@@ -835,6 +840,20 @@ function App() {
   };
 
   // Intro Stickers Functions
+  const { startDate, endDate } = useMemo(() => {
+    const validDates = filteredData
+      .map(d => d.parsedTime)
+      .filter((t): t is number => t !== undefined && !isNaN(t));
+
+    if (validDates.length === 0) return { startDate: 'N/A', endDate: 'N/A' };
+
+    const formatOptions: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric' };
+    return { 
+      startDate: new Date(validDates[0]).toLocaleDateString('en-US', formatOptions), 
+      endDate: new Date(validDates[validDates.length - 1]).toLocaleDateString('en-US', formatOptions) 
+    };
+  }, [filteredData]);
+
   const uniqueChannels = useMemo(() => {
     const channels = new Set<string>();
     for (const video of filteredData) {
@@ -1200,8 +1219,6 @@ function App() {
 
       if (channelName === currentChannel) {
         currentStreak += 1;
-        currentStartDate = video.time || null;
-        currentStartTitle = cleanTitle;
       } else {
         if (currentChannel && currentStreak > 0) {
           const existing = channelStreaks.get(currentChannel);
@@ -1509,6 +1526,8 @@ function App() {
                 totalChannels={uniqueChannels.size}
                 totalHoursWatched={totalHoursWatched}
                 totalActiveDays={totalActiveDays}
+                startDate={startDate}
+                endDate={endDate}
               />
 
               {/* Bar Graphs & Fun Facts */}
