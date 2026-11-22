@@ -36,6 +36,34 @@ interface VideoMetadata extends YouTubeActivity {
   id: string;
 }
 
+// Stop words to exclude from the word cloud (except for trigrams)
+const TITLE_STOP_WORDS = new Set([
+  'a', 'an', 'the', 'this', 'that', 'these', 'those', 'each', 'every', 'all', 'both', 
+  'some', 'any', 'few', 'more', 'most', 'other', 'another', 'such', 'no', 'nor',
+  'and', 'or', 'but', 'if', 'because', 'as', 'until', 'while', 'of', 'at', 'by', 'for', 
+  'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after', 
+  'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 
+  'again', 'further', 'then', 'once', 'so', 'than', 'too', 'very', 'i', 'me', 'my', 'myself', 
+  'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 
+  'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 
+  'their', 'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'whose', 'am', 'is', 'are', 'was', 
+  'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'would', 
+  'should', 'could', 'ought', 'can', 'will', 'shall', 'may', 'might', 'must', 'im', 'youre', 'hes', 
+  'shes', 'its', 'were', 'theyre', 'ive', 'youve', 'weve', 'theyve', 'id', 'youd', 'hed', 'shed', 'wed', 
+  'theyd', 'ill', 'youll', 'hell', 'shell', 'well', 'theyll', 'isnt', 'arent', 'wasnt', 'werent', 
+  'hasnt', 'havent', 'hadnt', 'doesnt', 'dont', 'didnt', 'wont', 'wouldnt', 'shant', 'shouldnt', 
+  'cant', 'cannot', 'couldnt', 'mustnt', 'lets', 'thats', 'whos', 'whats', 'heres', 'theres', 'whens', 
+  'wheres', 'whys', 'hows', 'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 
+  'really', 'even', 'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 
+  'making', 'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
+  'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play', 'video', 'videos', 'official', 
+  'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 
+  'feat', 'featuring', 'shorts', 'short', 'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 
+  'audio', 'lyric', 'lyrics', 'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 
+  'youtube', 'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou',
+  'try', 'not', 'year', 'first'
+]);
+
 // Takeout Worker File Processing
 type TakeoutWorkerMessage =
   | { type: 'progress'; message: string }
@@ -476,7 +504,7 @@ const WordCloudChart = memo(({
           {title}
         </span>
       )}
-      <p className="text-xl text-slate-700 font-medium mb-8">(2-3 Word Groups)</p>
+      <p className="text-xl text-slate-700 font-medium mb-8">(2-3 Word Phrases)</p>
       <div className="relative w-full max-w-8xl h-[1000px] bg-white p-6">
         <ParentSize>
           {({ width, height }) => {
@@ -579,6 +607,18 @@ function App() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // 1. Validate File Size (e.g., 250MB limit)
+    if (file.size > 250 * 1024 * 1024) {
+      setUploadError("Error: File is too large. Maximum file size is 250MB.");
+      return; // Exit immediately
+    }
+
+    // 2. Validate File Type
+    if (file.type !== "application/json" && !file.name.endsWith(".json")) {
+      setUploadError("Error: Invalid file type. Please upload a JSON file.");
+      return; // Exit immediately
+    }
+
     setIsParsing(true);
     setProcessingPercent(0);
     setUploadError(null);
@@ -594,7 +634,7 @@ function App() {
         item.title && item.title.startsWith("Watched ")
       );
 
-      if (extractedData.length === 0) throw new Error('No watch history was found in this file.');
+      if (extractedData.length === 0) throw new Error('Error: No valid watch history was found in this file.');
 
       const uniqueIds = new Set<string>();
       const validIdRegex = /^[a-zA-Z0-9_-]{11}$/;
@@ -1272,33 +1312,6 @@ function App() {
   // Word Cloud Functions
   const titleWordCloudData = useMemo(() => {
 
-    // Stop words to exclude from the word cloud (except for trigrams)
-    const TITLE_STOP_WORDS = new Set([
-      'a', 'an', 'the', 'this', 'that', 'these', 'those', 'each', 'every', 'all', 'both', 
-      'some', 'any', 'few', 'more', 'most', 'other', 'another', 'such', 'no', 'nor',
-      'and', 'or', 'but', 'if', 'because', 'as', 'until', 'while', 'of', 'at', 'by', 'for', 
-      'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after', 
-      'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 
-      'again', 'further', 'then', 'once', 'so', 'than', 'too', 'very', 'i', 'me', 'my', 'myself', 
-      'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 
-      'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 
-      'their', 'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'whose', 'am', 'is', 'are', 'was', 
-      'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'would', 
-      'should', 'could', 'ought', 'can', 'will', 'shall', 'may', 'might', 'must', 'im', 'youre', 'hes', 
-      'shes', 'its', 'were', 'theyre', 'ive', 'youve', 'weve', 'theyve', 'id', 'youd', 'hed', 'shed', 'wed', 
-      'theyd', 'ill', 'youll', 'hell', 'shell', 'well', 'theyll', 'isnt', 'arent', 'wasnt', 'werent', 
-      'hasnt', 'havent', 'hadnt', 'doesnt', 'dont', 'didnt', 'wont', 'wouldnt', 'shant', 'shouldnt', 
-      'cant', 'cannot', 'couldnt', 'mustnt', 'lets', 'thats', 'whos', 'whats', 'heres', 'theres', 'whens', 
-      'wheres', 'whys', 'hows', 'here', 'there', 'when', 'where', 'why', 'how', 'just', 'now', 'also', 
-      'really', 'even', 'much', 'still', 'never', 'always', 'ever', 'get', 'got', 'getting', 'make', 'made', 
-      'making', 'go', 'goes', 'going', 'gone', 'see', 'saw', 'seen', 'know', 'knew', 'known', 'take', 'took', 
-      'taken', 'come', 'came', 'say', 'said', 'like', 'new', 'one', 'two', 'play', 'video', 'videos', 'official', 
-      'episode', 'episodes', 'ep', 'part', 'pt', 'full', 'hd', 'live', 'stream', 'streamed', 'vs', 'versus', 'ft', 
-      'feat', 'featuring', 'shorts', 'short', 'clip', 'clips', 'season', 'vol', 'volume', 'remix', 'edition', 
-      'audio', 'lyric', 'lyrics', 'visualizer', 'extended', 'uncut', 'reupload', 'premiere', 'special', 'preview', 
-      'youtube', 'watch', 'watched', 'deleted', 'removed', '4k', '1080p', '1080', 'hdr', 'fyp', 'day', 'foryou'
-    ]);
-
     if (!filteredData || filteredData.length === 0) return [];
 
     const wordMap = new Map<string, { count: number; casingCounts: Map<string, number> }>();
@@ -1504,12 +1517,12 @@ function App() {
                 event.currentTarget.value = '';
               }}
             />
-            {uploadError && <p role="alert" className="text-sm text-red-600">{uploadError}</p>}
+            {uploadError && <p role="alert" className="text-md font-semibold text-red-600">{uploadError}</p>}
             <p className="text-sm text-slate-500">{selectedFilename}</p>
           </div>
 
           {/* Results Section */}
-          {selectedFilename === 'MyActivity.json' && parsedData.length > 0 && (
+          {parsedData.length > 0 && (
             <section aria-label="Results layout preview" className="mt-12">  
             <button
               ref={settingsButtonRef}
@@ -1558,7 +1571,7 @@ function App() {
               <LeaderboardChart title="Longest Channel Binges" data={longestBingeData} />
 
               {/* Word Cloud */}
-              <WordCloudChart title="Your Video Titles" data={titleWordCloudData} />
+              <WordCloudChart title="Common Video Titles" data={titleWordCloudData} />
 
               {/* Final Message */}
               <div className="bg-yellow-500 rounded-lg mx-auto max-w-5xl p-6 text-center">
