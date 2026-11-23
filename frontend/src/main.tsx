@@ -93,6 +93,9 @@ const parseTakeoutInWorker = (
   worker.postMessage({ file });
 });
 
+// Delay to prevent malicious overloads
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 // Quick Filter Labels & Function
 const quickFilters = [
   { label: 'All Data (Default)' },
@@ -607,13 +610,13 @@ function App() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // 1. Validate File Size (e.g., 250MB limit)
+    // Validate File Size (250MB limit)
     if (file.size > 250 * 1024 * 1024) {
       setUploadError("Error: File is too large. Maximum file size is 250MB.");
-      return; // Exit immediately
+      return;
     }
 
-    // 2. Validate File Type
+    // Validate File Type
     if (file.type !== "application/json" && !file.name.endsWith(".json")) {
       setUploadError("Error: Invalid file type. Please upload a JSON file.");
       return; // Exit immediately
@@ -625,19 +628,36 @@ function App() {
     setParsedData([]);
 
     try {
-      if (file.size === 0) throw new Error('The selected file is empty.');
+      if (file.size === 0) throw new Error('Error: The selected file is empty.');
 
       const rawData = await parseTakeoutInWorker(file, () => setProcessingPercent(0));
       
-      // Filtering out URLs to only contain video IDs
-      const extractedData = rawData.filter(item => 
-        item.title && item.title.startsWith("Watched ")
-      );
+      // Filtering out non-watch history and invalid/malicious video IDs
+      const validIdRegex = /^[a-zA-Z0-9_-]{11}$/;
+      
+      const extractedData = rawData.filter(item => {
+        // Must start with "Watched "
+        if (!item.title || !item.title.startsWith("Watched ")) return false;
+        if (typeof item.titleUrl !== 'string') return false;
 
-      if (extractedData.length === 0) throw new Error('Error: No valid watch history was found in this file.');
+        // Extract ID
+        let id = null;
+        if (item.titleUrl.includes('watch?v=')) {
+          id = item.titleUrl.split('watch?v=')[1].substring(0, 11);
+        } else if (item.titleUrl.includes('/shorts/')) {
+          const parts = item.titleUrl.split('/shorts/');
+          id = parts[1] ? parts[1].substring(0, 11) : null;
+        }
+
+        // Only keep the item if it successfully produces an 11-character alphanumeric ID
+        return id && validIdRegex.test(id);
+      });
+
+      if (extractedData.length === 0) {
+        throw new Error('Error: No valid YouTube watch history was found in this file. Please ensure it is the correct JSON file.');
+      }
 
       const uniqueIds = new Set<string>();
-      const validIdRegex = /^[a-zA-Z0-9_-]{11}$/;
 
       extractedData.forEach(video => {
         if (!video.titleUrl || !video.title || video.details) return;
@@ -671,12 +691,15 @@ function App() {
           const concurrentChunks = chunks.slice(i, i + 3);
           const chunkPromises = concurrentChunks.map(async (chunk) => {
             const controller = new AbortController();
-            const timeoutId = window.setTimeout(() => controller.abort(), 2 * 60 * 1000);
+            const timeoutId = window.setTimeout(() => controller.abort(), 5 * 60 * 1000); // 5 minutes before timeout
             
             try {
               const response = await fetch(`${apiBaseUrl}/api/metadata`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                  'Content-Type': 'application/json', 
+                  'X-App-Token': import.meta.env.VITE_APP_SECRET_TOKEN
+                },
                 body: JSON.stringify({ video_ids: chunk }),
                 signal: controller.signal,
               });
@@ -692,6 +715,9 @@ function App() {
           results.forEach(res => metadata.push(...res));
           processedCount += concurrentChunks.reduce((acc, c) => acc + c.length, 0);
           setProcessingPercent(Math.floor((processedCount / idsArray.length) * 100));
+          
+          // Throttles the loop to a maximum of ~6 requests per second
+          await delay(500); 
         }
       }
 

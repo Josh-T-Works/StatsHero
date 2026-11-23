@@ -3,30 +3,51 @@ import re
 import asyncio
 import httpx
 from supabase import create_client, Client
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from dotenv import load_dotenv
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 load_dotenv()
 
+# Initialize Rate Limiter
+limiter = Limiter(key_func=get_remote_address)
+
 # Setup FastAPI
 app = FastAPI()
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, change to your React app's URL
+    allow_origins=["*"], # Change to specific origin in production
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # --- Configuration ---
 SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY") # IMPORTANT: Must be your service_role key to bypass RLS
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
+APP_SECRET_TOKEN = os.getenv("APP_SECRET_TOKEN")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
+# --- Security: Input Validation Model ---
 class VideoRequest(BaseModel):
-    video_ids: list[str]
+    # Enforce a hard cap slightly above your frontend chunk size (2500)
+    video_ids: list[str] = Field(..., max_length=3000)
+
+    @field_validator('video_ids')
+    @classmethod
+    def validate_youtube_ids(cls, v: list[str]) -> list[str]:
+        # YouTube IDs are exactly 11 characters (base64url format)
+        valid_id_regex = re.compile(r'^[a-zA-Z0-9_-]{11}$')
+        for vid in v:
+            if not valid_id_regex.match(vid):
+                raise ValueError(f"Invalid YouTube ID format detected: {vid}")
+        return v
 
 def parse_duration_to_seconds(iso_duration: str) -> int:
     """Converts YouTube's PT1H2M33S format into total integer seconds."""
@@ -45,7 +66,7 @@ async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> li
     ids_string = ','.join(batch)
     url = f"https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,topicDetails&id={ids_string}&key={YOUTUBE_API_KEY}"
     try:
-        response = await client.get(url, timeout=15.0)
+        response = await client.get(url, timeout=300.0)
         response.raise_for_status()
         yt_response = response.json()
         
@@ -62,9 +83,15 @@ async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> li
         print(f"Error fetching YouTube batch: {e}")
         raise e
 
-@app.post("/api/metadata")
-async def get_video_metadata(request: VideoRequest):
-    unique_ids = request.video_ids
+# Security Dependency
+async def verify_app_token(x_app_token: str = Header(...)):
+    if x_app_token != APP_SECRET_TOKEN:
+        raise HTTPException(status_code=401, detail="Unauthorized client request")
+
+@app.post("/api/metadata", dependencies=[Depends(verify_app_token)])
+@limiter.limit("400/minute") # 360/min theoretical max for valid user
+async def get_video_metadata(request: Request, payload: VideoRequest):
+    unique_ids = payload.video_ids
     if not unique_ids:
         return {"metadata": []}
     
