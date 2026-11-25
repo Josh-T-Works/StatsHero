@@ -64,6 +64,9 @@ const TITLE_STOP_WORDS = new Set([
   'try', 'not', 'year', 'first'
 ]);
 
+// Only errors of this type will be shown directly to the user
+class UserFriendlyError extends Error {}
+
 // Takeout Worker File Processing
 type TakeoutWorkerMessage =
   | { type: 'progress'; message: string }
@@ -82,13 +85,14 @@ const parseTakeoutInWorker = (
       onProgress(message.message);
     } else {
       worker.terminate();
-      if (message.type === 'error') reject(new Error(message.message));
+      if (message.type === 'error') reject(new UserFriendlyError(message.message));
       else resolve(message.data);
     }
   };
   worker.onerror = (event) => {
+    console.error('Worker error:', event);
     worker.terminate();
-    reject(new Error(event.message || 'The background parser stopped unexpectedly.'));
+    reject(new UserFriendlyError('Something went wrong while reading your file. Please refresh the page and try again.'));
   };
   worker.postMessage({ file });
 });
@@ -612,13 +616,13 @@ function App() {
 
     // Validate File Size (250MB limit)
     if (file.size > 250 * 1024 * 1024) {
-      setUploadError("Error: File is too large. Maximum file size is 250MB.");
+      setUploadError("File is too large. Please upload a file under 250MB.");
       return;
     }
 
     // Validate File Type
     if (file.type !== "application/json" && !file.name.endsWith(".json")) {
-      setUploadError("Error: Invalid file type. Please upload a JSON file.");
+      setUploadError("Unsupported file type. Please upload a valid MyActivity.json file.");
       return; // Exit immediately
     }
 
@@ -628,13 +632,15 @@ function App() {
     setParsedData([]);
 
     try {
-      if (file.size === 0) throw new Error('Error: The selected file is empty.');
+      if (file.size === 0) {
+        throw new UserFriendlyError('This file is empty. Please upload a valid MyActivity.json file.');
+      }
 
       const rawData = await parseTakeoutInWorker(file, () => setProcessingPercent(0));
-      
+
       // Filtering out non-watch history and invalid/malicious video IDs
       const validIdRegex = /^[a-zA-Z0-9_-]{11}$/;
-      
+
       const extractedData = rawData.filter(item => {
         // Must start with "Watched "
         if (!item.title || !item.title.startsWith("Watched ")) return false;
@@ -654,7 +660,9 @@ function App() {
       });
 
       if (extractedData.length === 0) {
-        throw new Error('Error: No valid YouTube watch history was found in this file. Please ensure it is the correct JSON file.');
+        throw new UserFriendlyError(
+          'No valid YouTube watch history was found. Please upload a valid MyActivity.json file.'
+        );
       }
 
       const uniqueIds = new Set<string>();
@@ -669,7 +677,7 @@ function App() {
           const parts = video.titleUrl.split('/shorts/');
           id = parts[1] ? parts[1].substring(0, 11) : null;
         }
-        
+
         if (id && validIdRegex.test(id)) uniqueIds.add(id);
       });
 
@@ -678,34 +686,48 @@ function App() {
       if (uniqueIds.size > 0) {
         const apiBaseUrl = (import.meta.env.VITE_API_URL
           || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)).replace(/\/+$/, '');
-        
+
         const idsArray = Array.from(uniqueIds);
-        const CHUNK_SIZE = 2500; 
+        const CHUNK_SIZE = 2500;
         const chunks = [];
-        
+
         for (let i = 0; i < idsArray.length; i += CHUNK_SIZE) chunks.push(idsArray.slice(i, i + CHUNK_SIZE));
 
         let processedCount = 0;
-        
+
         for (let i = 0; i < chunks.length; i += 3) {
           const concurrentChunks = chunks.slice(i, i + 3);
           const chunkPromises = concurrentChunks.map(async (chunk) => {
             const controller = new AbortController();
             const timeoutId = window.setTimeout(() => controller.abort(), 5 * 60 * 1000); // 5 minutes before timeout
-            
+
             try {
               const response = await fetch(`${apiBaseUrl}/api/metadata`, {
                 method: 'POST',
-                headers: { 
-                  'Content-Type': 'application/json', 
+                headers: {
+                  'Content-Type': 'application/json',
                   'X-App-Token': import.meta.env.VITE_APP_SECRET_TOKEN
                 },
                 body: JSON.stringify({ video_ids: chunk }),
                 signal: controller.signal,
               });
-              if (!response.ok) throw new Error(`Status ${response.status}`);
+              if (!response.ok) {
+                if (response.status === 429) {
+                  throw new UserFriendlyError('Too many requests right now. Please wait a moment and try again.');
+                }
+                if (response.status >= 500) {
+                  throw new UserFriendlyError('Servers are temporarily unavailable. Please wait a moment and try again.');
+                }
+                throw new UserFriendlyError('Failed to load video details. Please wait a moment and try again.');
+              }
               const body = await response.json() as { metadata?: unknown };
               return (Array.isArray(body.metadata) ? body.metadata : []) as VideoMetadata[];
+            } catch (err) {
+              if (err instanceof UserFriendlyError) throw err;
+              if (err instanceof DOMException && err.name === 'AbortError') {
+                throw new UserFriendlyError('Your session has timed out. Please check your connection and try again.');
+              }
+              throw new UserFriendlyError('Could not connect to servers. Please check your connection and try again.');
             } finally {
               window.clearTimeout(timeoutId);
             }
@@ -715,9 +737,9 @@ function App() {
           results.forEach(res => metadata.push(...res));
           processedCount += concurrentChunks.reduce((acc, c) => acc + c.length, 0);
           setProcessingPercent(Math.floor((processedCount / idsArray.length) * 100));
-          
+
           // Throttles the loop to a maximum of ~6 requests per second
-          await delay(500); 
+          await delay(500);
         }
       }
 
@@ -731,7 +753,7 @@ function App() {
           const parts = video.titleUrl.split('/shorts/');
           id = parts[1] ? parts[1].substring(0, 11) : null;
         }
-        
+
         const meta = id ? metadataMap.get(id) : null;
         return {
           ...video,
@@ -750,10 +772,14 @@ function App() {
       });
 
       setParsedData(mergedData);
-      
+
     } catch (error) {
       console.error("Error processing file:", error);
-      setUploadError(error instanceof Error ? error.message : 'An unexpected error occurred while processing the file.');
+      setUploadError(
+        error instanceof UserFriendlyError
+          ? error.message
+          : 'Something went wrong while processing your file. Please refresh the page and try again.'
+      );
     } finally {
       setTimeout(() => {
         setIsParsing(false);
