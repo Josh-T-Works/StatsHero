@@ -64,6 +64,15 @@ const TITLE_STOP_WORDS = new Set([
   'try', 'not', 'year', 'first'
 ]);
 
+const CLOUD_COLORS = [
+'#FF1744', '#FF9100', '#e0cf13', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
+'#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
+'#F44336', '#FF9800', '#e9d837', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#eb5cda',
+'#EF5350', '#FFA726', '#e9d736', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
+'#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#f83edf',
+'#FF0040', '#FF7F00', '#e4c309', '#33FF33', '#00c6c6', '#0000FF', '#8B00FF', '#d500d5'
+];
+
 // Only errors of this type will be shown directly to the user
 class UserFriendlyError extends Error {}
 
@@ -147,28 +156,28 @@ const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
 
 // Intro Stickers Section
 const IntroStickers = ({ 
+  startDate,
+  endDate,
   totalVideos, 
   totalChannels, 
   totalHoursWatched,
-  totalActiveDays,
-  startDate,
-  endDate
+  totalActiveDays
 }: { 
+  startDate: string;
+  endDate: string;
   totalVideos: number; 
   totalChannels: number; 
   totalHoursWatched: number; 
   totalActiveDays: number;
-  startDate: string;
-  endDate: string;
 }) => {
   return (
-    <div className="relative min-h-[80svh] bg-white flex flex-col justify-center items-center py-16 px-6 gap-6 mb-24">
+    <div className="bg-white flex flex-col items-center py-16 px-6 gap-6 mb-24">
       <h2 className="text-5xl font-semibold text-slate-800">
         Your stats are ready! Take a look!
       </h2>      
       <p className="text-2xl mb-6" id="stats-ready-header">(Found data from <b>{startDate}</b> to <b>{endDate}</b>)</p>
-      <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
-        <div className="flex-1 min-w-[280px] bg-blue-200 rounded-3xl p-8 flex flex-col items-center">
+      <div className="flex justify-center gap-6 w-full max-w-7xl">
+        <div className="flex flex-col items-center flex-1 min-w-[280px] bg-blue-200 rounded-3xl p-8">
           <span className="text-blue-600 font-semibold uppercase tracking-wider text-2xl mb-3">
             Total Videos
           </span>
@@ -177,7 +186,7 @@ const IntroStickers = ({
           </span>
         </div>
         
-        <div className="flex-1 min-w-[280px] bg-purple-200 rounded-3xl p-8 flex flex-col items-center">
+        <div className=" flex flex-col items-center flex-1 min-w-[280px] bg-purple-200 rounded-3xl p-8">
           <span className="text-purple-600 font-semibold uppercase tracking-wider text-2xl mb-3">
             Total Channels
           </span>
@@ -188,7 +197,7 @@ const IntroStickers = ({
       </div>
 
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
-        <div className="flex-1 min-w-[280px] bg-red-200 rounded-3xl p-8 flex flex-col items-center">
+        <div className="flex flex-col items-center flex-1 min-w-[280px] bg-red-200 rounded-3xl p-8">
           <span className="text-red-600 font-semibold uppercase tracking-wider text-2xl mb-3">
             Total Hours of Videos
           </span>
@@ -197,7 +206,7 @@ const IntroStickers = ({
           </span>
         </div>
         
-        <div className="flex-1 min-w-[280px] bg-green-200 rounded-3xl p-8 flex flex-col items-center">
+        <div className="flex flex-col items-center flex-1 min-w-[280px] bg-green-200 rounded-3xl p-8">
           <span className="text-green-600 font-semibold uppercase tracking-wider text-2xl mb-3">
             Active Days on YouTube
           </span>
@@ -227,12 +236,12 @@ const BarGraph = memo(({
   setTimeFilter?: (filter: TimeFilter) => void;
 }) => {
   return (
-    <div className="relative flex w-full flex-col items-center justify-center bg-white">
-      <span className="mb-2 text-4xl font-medium text-slate-700">
+    <div className="relative flex flex-col items-center w-full bg-white">
+      <span className="text-4xl font-medium text-slate-700 mb-2">
         {title}
       </span>
       {showIntervalTabs && setTimeFilter && timeFilter && (
-        <div className="my-2 flex flex-wrap justify-center gap-2 px-6" role="group" aria-label="Video chart interval">
+        <div className="flex flex-wrap gap-2 px-6 my-2" role="group" aria-label="Video chart interval">
           {intervals.map((interval) => {
             const isActive = timeFilter === interval;
             return (
@@ -253,9 +262,9 @@ const BarGraph = memo(({
           })}
         </div>
       )}
-      <div className="h-[70vh] w-full max-w-8xl bg-white px-4 pb-2 pt-0">
+      <div className="h-[70vh] w-full max-w-8xl bg-white px-6">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+          <BarChart data={data} margin={{ top: 20, right: 40, left: 20, bottom: 60 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#64748B" />
             <XAxis 
               dataKey="label" 
@@ -292,7 +301,7 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   const my = (cy ?? 0) + ((outerRadius ?? 0) + 18) * sin;
 
   
-  const isBottomHalf =  sin >= 0;
+  const isBottomHalf = sin >= 0;
   const ex = mx;
   const ey = my + (isBottomHalf ? 1 : -1) * 12;
   const textAnchor = cos >= 0 ? 'start' : 'end';
@@ -335,7 +344,7 @@ const PieGraph = memo(({
 }) => {
   const [showTooltip, setShowTooltip] = useState(false);
   return (
-    <div className="relative flex min-h-svh flex-col items-center justify-center bg-white px-2">
+    <div className="relative flex min-h-svh flex-col items-center bg-white px-2">
       <div className="flex items-center justify-center gap-3">
         <span className="text-center text-4xl font-medium text-slate-700">
           {title}
@@ -349,9 +358,8 @@ const PieGraph = memo(({
           >
             ?
             {showTooltip && (
-              <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 rounded-lg border-2 border-slate-700 p-3 text-center text-sm font-normal leading-tight hadow-lg">
+              <div className="absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 rounded-lg border-2 border-slate-700 p-3 text-center text-sm font-normal">
                 {tooltip}
-                <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-slate-700"></div>
               </div>
             )}
           </button>
@@ -385,8 +393,8 @@ const LeaderboardChart = memo(({
   data: LeaderboardDatum[];
 }) => {
   return (
-    <div className="relative min-h-svh bg-white flex flex-col items-center justify-center">
-      <span className="top-1 text-4xl font-medium text-slate-700 flex justify-center">
+    <div className="relative flex flex-col items-center justify-center min-h-svh bg-white px-6">
+      <span className="text-4xl font-medium">
         {title}
       </span>
       <div className="w-full max-w-8xl h-[70vh] mt-4">
@@ -464,15 +472,6 @@ const WordCloudChart = memo(({
   data: WordCloudDatum[];
   maxWords?: number;
 }) => {
-
-  const CLOUD_COLORS = [
-  '#FF1744', '#FF9100', '#e0cf13', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
-  '#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
-  '#F44336', '#FF9800', '#e9d837', '#4CAF50', '#00BCD4', '#2196F3', '#9C27B0', '#eb5cda',
-  '#EF5350', '#FFA726', '#e9d736', '#66BB6A', '#26C6DA', '#42A5F5', '#AB47BC', '#d306be',
-  '#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#f83edf',
-  '#FF0040', '#FF7F00', '#e4c309', '#33FF33', '#00c6c6', '#0000FF', '#8B00FF', '#d500d5'
-  ];
 
   const startOffset = useMemo(() => Math.floor(Math.random() * CLOUD_COLORS.length), []);
 
@@ -626,7 +625,7 @@ function App() {
 
     try {
       if (file.size === 0) {
-        throw new UserFriendlyError('This file is empty. Please upload a valid MyActivity.json file.');
+        throw new UserFriendlyError('Uploaded file is empty. Please upload a valid MyActivity.json file.');
       }
 
       const rawData = await parseTakeoutInWorker(file, () => setProcessingPercent(0));
@@ -1500,8 +1499,10 @@ function App() {
                 </button>
               </p>
               <p className="text-sm text-slate-500">
-                Note: <b>StatsHero</b> does not collect your personal data. Your Google Takeout file
-                is only used to gather YouTube video metadata. Personal data is never stored or shared with others.
+                <b>StatsHero</b> processes your Takeout file locally in your browser. 
+                Only public video IDs are sent to and retained by servers to retrieve 
+                public video metadata. These IDs are not linked to your identity,
+                and no other information from your Takeout file is stored or shared.
               </p>
             </div>
 
@@ -1547,7 +1548,7 @@ function App() {
           {/* Upload Button & Text */}
           <div className="mt-16 flex flex-col items-center gap-3">
             <label htmlFor="takeout-upload" className="cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-400">
-              Upload Takeout file
+              Upload Takeout File
             </label>
             <input
               id="takeout-upload"
