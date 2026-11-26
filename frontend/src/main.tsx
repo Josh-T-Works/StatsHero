@@ -698,7 +698,6 @@ function App() {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
-                  'X-App-Token': import.meta.env.VITE_APP_SECRET_TOKEN
                 },
                 body: JSON.stringify({ video_ids: chunk }),
                 signal: controller.signal,
@@ -1500,8 +1499,8 @@ function App() {
               </p>
               <p className="text-sm text-slate-500">
                 <b>StatsHero</b> processes your Takeout file locally in your browser. 
-                Only public video IDs are sent to and retained by servers to retrieve 
-                public video metadata. These IDs are not linked to your identity,
+                Only public video IDs are sent to and retained by servers 
+                to retrieve public video metadata. These IDs are not linked to your identity,
                 and no other information from your Takeout file is stored or shared.
               </p>
             </div>
