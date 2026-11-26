@@ -8,3 +8,12 @@
 .animate-blink {
   animation: blink 1s step-start infinite; 
 }
+
+*:focus:not(:focus-visible) {
+  outline: none;
+}
+
+*:focus-visible {
+  outline: 2px solid #94a3b8; /* subtle slate ring */
+  outline-offset: 2px;
+}

@@ -314,7 +314,7 @@ const renderActiveShape = (props: PieSectorDataItem) => {
       <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
       <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} textAnchor={textAnchor} fill="#334155" className="font-medium text-lg">
         {`${value} `}
-        <tspan className="text-sm">views</tspan>
+        <tspan className="text-sm">videos</tspan>
       </text>
       <text x={ex + (cos >= 0 ? 1 : -1) * 6} y={ey} dy={18} textAnchor={textAnchor} fill="#64748b" className="text-lg">
         {`(${((percent ?? 0) * 100).toFixed(2)}%)`}
@@ -333,11 +333,7 @@ const PieGraph = memo(({
   data: PieGraphDatum[];
   tooltip?: string;
 }) => {
-  const [activeIndex, setActiveIndex] = useState<number>(0);
   const [showTooltip, setShowTooltip] = useState(false);
-  const onPieEnter = (_: any, index: number) => {
-    setActiveIndex(index);
-  };
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center bg-white px-2">
       <div className="flex items-center justify-center gap-3">
@@ -347,16 +343,15 @@ const PieGraph = memo(({
         {tooltip && (
           <button
             type="button"
-            className="relative z-50 flex cursor-help items-center justify-center rounded-full w-7 h-7 bg-slate-300 text-sm font-bold text-slate-600"
+            className="relative z-50 flex cursor-help items-center justify-center rounded-full w-7 h-7 bg-slate-300 text-sm font-bold"
             onMouseEnter={() => setShowTooltip(true)}
             onMouseLeave={() => setShowTooltip(false)}
-            onClick={() => setShowTooltip(!showTooltip)}
           >
             ?
             {showTooltip && (
-              <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 rounded-lg bg-red-500 p-3 text-center text-sm font-normal leading-tight text-white shadow-lg">
+              <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 rounded-lg border-2 border-slate-700 p-3 text-center text-sm font-normal leading-tight hadow-lg">
                 {tooltip}
-                <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-red-500"></div>
+                <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-slate-700"></div>
               </div>
             )}
           </button>
@@ -365,7 +360,6 @@ const PieGraph = memo(({
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
-            activeIndex={activeIndex}
             activeShape={renderActiveShape}
             data={data}
             cx="50%"
@@ -375,7 +369,6 @@ const PieGraph = memo(({
             dataKey="value"
             startAngle={90}
             endAngle={-270}
-            onMouseEnter={onPieEnter}
           />
         </PieChart>
       </ResponsiveContainer>
@@ -449,7 +442,7 @@ const LeaderboardChart = memo(({
                 fontSize={16} 
                 fontWeight={600} 
               />
-              {data.map((entry, index) => {
+              {data.map((___, index) => {
                 const medalColors = ['#fbbf24', '#94a3b8', '#d97706'];
                 const barColor = medalColors[index] || '#fd9393';
                 return <Cell key={`cell-${index}`} fill={barColor} />;
@@ -661,7 +654,7 @@ function App() {
 
       if (extractedData.length === 0) {
         throw new UserFriendlyError(
-          'No valid YouTube watch history was found. Please upload a valid MyActivity.json file.'
+          'No YouTube watch history was found. Please upload a valid MyActivity.json file.'
         );
       }
 
@@ -725,9 +718,9 @@ function App() {
             } catch (err) {
               if (err instanceof UserFriendlyError) throw err;
               if (err instanceof DOMException && err.name === 'AbortError') {
-                throw new UserFriendlyError('Your session has timed out. Please check your connection and try again.');
+                throw new UserFriendlyError('Your session has timed out. Please check your internet connection and try again.');
               }
-              throw new UserFriendlyError('Could not connect to servers. Please check your connection and try again.');
+              throw new UserFriendlyError('Could not connect to servers. Please check your internet connection and try again.');
             } finally {
               window.clearTimeout(timeoutId);
             }
@@ -1279,7 +1272,7 @@ function App() {
     return Array.from(videoCounts.entries())
       .sort((a, b) => b[1].count - a[1].count) 
       .slice(0, 10)
-      .map(([id, data]) => ({
+      .map(([___, data]) => ({
         label: data.title,
         value: data.count,
         desc: `by ${data.channel}`
@@ -1350,7 +1343,7 @@ function App() {
       }
       
       const finalLabel = data.startTitle 
-        ? `${channel} - Started with: "${data.startTitle}"`
+        ? `${channel} (Started with: "${data.startTitle}")`
         : channel;
 
       return { 
@@ -1474,12 +1467,12 @@ function App() {
         <header className="px-6 py-4">
           <div className="flex">
             <img src={LogoL} alt="StatsHero Logo" className="w-8 mr-4"/>
-            <p className="text-slate-500 text-lg">@Josh-T-Works</p>
+            <p className="text-slate-500 text-sm"><span className="text-slate-800 text-2xl font-bold">StatsHero</span><br/ >© 2026 Josh-T-Works</p>
           </div>
         </header>
         <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
           {/* Hero Section */}
-          <h1 className="mb-10 text-center text-6xl font-semibold text-slate-900">
+          <h1 className="mb-10 text-center text-6xl font-semibold text-slate-800">
             Welcome to StatsHero!
           </h1>
 
@@ -1491,7 +1484,7 @@ function App() {
                 Then you've come to the right place!
                 <br /><br />
                 <b>StatsHero</b> turns expansive YouTube activity into clear, engaging insights.
-                These insights are displayed in a variety of charts and illustrations,
+                These insights come in a variety of charts and illustrations,
                 aiming to give you a simple and diverse viewing experience.
               </p>
               <p>
@@ -1507,7 +1500,7 @@ function App() {
                 </button>
               </p>
               <p className="text-sm text-slate-500">
-                Note: <b>StatsHero</b> does not collect your personal data. Your Takeout file
+                Note: <b>StatsHero</b> does not collect your personal data. Your Google Takeout file
                 is only used to gather YouTube video metadata. Personal data is never stored or shared with others.
               </p>
             </div>
@@ -1609,7 +1602,7 @@ function App() {
               
               {/* Pie Charts */}
               <div className="grid grid-cols-2 gap-2 md:gap-4">
-                <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="Calculated using your device's current time zone, not the location where you watched the videos." />
+                <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="Calculated using your device's current time zone, not the location where you watched from." />
                 <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
               <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
@@ -1634,7 +1627,6 @@ function App() {
                   If you haven't already, I highly recommend applying some custom filters (top right corner).<br />
                   They can drastically change the visualized data and reveal more unique insights!<br /><br />
                   <span className="text-3xl"><b>Have a nice day!</b></span><br />
-                  - Josh Thomas
                 </p>
               </div>
             </div>
@@ -1653,7 +1645,7 @@ function App() {
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-900">How to Get Your Google Takeout File</h2>
+              <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-800">How to Get Your Google Takeout File</h2>
               <button ref={helpCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeHelpModal}>&times;</button>
             </div>
             <ol className="list-decimal space-y-3 pl-5 text-left text-lg leading-relaxed text-slate-700">
@@ -1692,7 +1684,7 @@ function App() {
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="settings-title" className="text-3xl font-semibold text-slate-900">Customize Filters</h2>
+              <h2 id="settings-title" className="text-3xl font-semibold text-slate-800">Customize Filters</h2>
               <button ref={settingsCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
             </div>
 
@@ -1804,7 +1796,7 @@ function App() {
         <div className="absolute inset-0 bg-black/40"></div>
         <div className="relative flex min-h-full items-center justify-center p-4">
           <div role="dialog" aria-modal="true" className="relative flex w-full max-w-md flex-col items-center rounded-xl bg-white p-10 shadow-xl">
-            <h2 className="mb-2 text-3xl font-semibold text-slate-900 text-center">Generating Your Stats</h2>
+            <h2 className="mb-2 text-3xl font-semibold text-slate-800 text-center">Generating Your Stats</h2>
             <p className="text-xl text-slate-700 text-center mb-8">One Moment Please...</p>
             <img src={LogoL} alt="StatsHero Logo Flashing" className="mb-10 w-28 animate-blink" />
             <div className="w-full">
