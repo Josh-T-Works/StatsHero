@@ -1598,7 +1598,7 @@ function App() {
               />
               <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-red-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-red-500 mr-1.5">{channelPercent}%</b> of total channels!)</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-red-500 mr-1.5">{channelPercent}%</b> of channels you've watched!)</span>
               
               {/* Pie Charts */}
               <div className="grid grid-cols-2 gap-2 md:gap-4">
