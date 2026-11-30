@@ -176,7 +176,7 @@ const IntroStickers = ({
         Your stats are ready! Take a look!
       </h2>      
       <p className="text-2xl mb-6" id="stats-ready-header">(Found data from <b>{startDate}</b> to <b>{endDate}</b>)</p>
-      <div className="flex justify-center gap-6 w-full max-w-7xl">
+      <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
         <div className="flex flex-col items-center flex-1 min-w-[280px] bg-blue-200 rounded-3xl p-8">
           <span className="text-blue-600 font-semibold uppercase tracking-wider text-2xl mb-3">
             Total Videos
@@ -787,7 +787,7 @@ function App() {
     let data = parsedData;
     
     if (deferredSelectedRange?.from && deferredSelectedRange?.to) {
-      const start = deferredSelectedRange.from.getTime();
+      const start = new Date(deferredSelectedRange.from).setHours(0, 0, 0, 0);
       const end = new Date(deferredSelectedRange.to).setHours(23, 59, 59, 999);
       data = data.filter(video => {
         if (video.parsedTime === undefined) return false;
@@ -1619,7 +1619,7 @@ function App() {
               <WordCloudChart title="Common Video Titles" data={titleWordCloudData} />
 
               {/* Final Message */}
-              <div className="bg-yellow-500 rounded-lg mx-auto max-w-5xl p-6 text-center">
+              <div className="bg-yellow-500 rounded-lg mx-auto w-[80%] max-w-5xl p-6 text-center">
                 <h1 className="text-6xl text-white font-semibold">And that's it!</h1> <br />
                 <p className="text-2xl text-white">
                   <span className="text-3xl"><b>Thank you</b></span> {' '} 
