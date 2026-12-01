@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import type { YouTubeActivity } from '../types';
 
 export function useLeaderboardAnalytics(filteredData: YouTubeActivity[]) {
+
+  // Most Rewatched Videos Leaderboard
   const topVideosData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
     const videoCounts = new Map<string, { count: number; title: string; channel: string }>();
@@ -54,7 +56,7 @@ export function useLeaderboardAnalytics(filteredData: YouTubeActivity[]) {
       }));
   }, [filteredData]);
 
-  // Longest Binges Leaderboard
+  // Longest Channel Binges Leaderboard
   const longestBingeData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
 
@@ -128,8 +130,6 @@ export function useLeaderboardAnalytics(filteredData: YouTubeActivity[]) {
       };
     });
   }, [filteredData]);
-
-  // Word Cloud Functions
-
+  
   return { topVideosData, longestBingeData };
 }

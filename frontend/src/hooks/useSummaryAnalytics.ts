@@ -2,6 +2,9 @@ import { useMemo } from 'react';
 import type { TimeFilter, YouTubeActivity } from '../types';
 
 export function useSummaryAnalytics(filteredData: YouTubeActivity[], timeFilter: TimeFilter) {
+  
+  // Intro Sticker Functions
+  // Found data from X to Y
   const { startDate, endDate } = useMemo(() => {
     const validDates = filteredData
       .map(d => d.parsedTime)
@@ -16,6 +19,7 @@ export function useSummaryAnalytics(filteredData: YouTubeActivity[], timeFilter:
     };
   }, [filteredData]);
 
+  // Total Channels
   const uniqueChannels = useMemo(() => {
     const channels = new Set<string>();
     for (const video of filteredData) {
@@ -24,12 +28,14 @@ export function useSummaryAnalytics(filteredData: YouTubeActivity[], timeFilter:
     return channels;
   }, [filteredData]);
 
+  // Total Hours of Videos
   const totalHoursWatched = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return 0;
     const totalSeconds = filteredData.reduce((acc, video) => acc + (video.duration || 0), 0);
     return Math.round(totalSeconds / 3600);
   }, [filteredData]);
 
+  // Days Active on YouTube
   const totalActiveDays = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return 0;
     
@@ -176,10 +182,7 @@ export function useSummaryAnalytics(filteredData: YouTubeActivity[], timeFilter:
 
     return { chartData, fiftyPercent };
   }, [filteredData]);
-    const channelPercent = ((channelMetrics.fiftyPercent / uniqueChannels.size) * 100).toFixed(1);
-
-  // Pie Chart Functions
-  // Time of Day Pie Chart
+  const channelPercent = ((channelMetrics.fiftyPercent / uniqueChannels.size) * 100).toFixed(1);
 
   return {
     startDate,

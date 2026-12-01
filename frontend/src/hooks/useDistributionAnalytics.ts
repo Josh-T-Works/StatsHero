@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import type { PieGraphDatum, YouTubeActivity } from '../types';
 
 export function useDistributionAnalytics(filteredData: YouTubeActivity[]) {
+
+  // Time Watched Pie Chart
   const pieTimeData = useMemo(() => {
     const timeSlots = [
       { name: '12:00am - 3:00am', fill: '#111827', value: 0 }, 
@@ -123,9 +125,6 @@ export function useDistributionAnalytics(filteredData: YouTubeActivity[]) {
         fill: RAINBOW_COLORS[index % RAINBOW_COLORS.length],
       }));
   }, [filteredData]);
-
-  // Leaderboard Functions
-  // Most Watched Videos Leaderboard
 
   return { pieTimeData, videoLengthData, publishDateData, categoryPieData };
 }

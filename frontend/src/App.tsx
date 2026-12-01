@@ -16,6 +16,7 @@ import {
 import { useAnalytics } from './hooks/useAnalytics';
 import { useTakeoutUpload } from './hooks/useTakeoutUpload';
 import type { TimeFilter } from './types';
+
 // Quick Filter Labels & Function
 const quickFilters = [
   { label: 'All Data (Default)' },
@@ -157,10 +158,11 @@ function App() {
     setSelectedRange(monthsWithVideos[randomIndex]);
     setActiveQuickFilter('Random Month' as any);
   };
+  
   // Frontend element layout
   return (
     <>
-      <div className="min-h-svh overflow-x-hidden bg-slate-50 text-slate-700">
+      <div className="min-h-svh overflow-x-hidden bg-white text-slate-700">
         {/* Logo */}
         <header className="px-6 py-4">
           <div className="flex">
