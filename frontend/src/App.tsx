@@ -7,13 +7,13 @@ import pie1Img from './assets/Pie1.png';
 import pie2Img from './assets/Pie2.png';
 import wordCloudImg from './assets/WordCloud.png';
 import {
-  BarGraph,
   IntroStickers,
-  LeaderboardChart,
+  BarGraph,
   PieGraph,
-  WordCloudChart,
-} from './components/AnalyticsCharts';
-import { useAnalytics } from './hooks/useAnalytics';
+  LeaderboardChart,
+  WordCloudChart
+} from './components/StatsCharts';
+import { useStats } from './hooks/useStats';
 import { useTakeoutUpload } from './hooks/useTakeoutUpload';
 import type { TimeFilter } from './types';
 
@@ -125,7 +125,7 @@ function App() {
     topVideosData,
     longestBingeData,
     titleWordCloudData,
-  } = useAnalytics({
+  } = useStats({
     parsedData,
     selectedRange,
     excludeMusic,
@@ -158,7 +158,7 @@ function App() {
     setSelectedRange(monthsWithVideos[randomIndex]);
     setActiveQuickFilter('Random Month' as any);
   };
-  
+
   // Frontend element layout
   return (
     <>

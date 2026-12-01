@@ -1,3 +1,4 @@
+// Necessary Libraries
 import { memo, useMemo, useState } from 'react';
 import {
   BarChart,
@@ -25,6 +26,8 @@ import type {
   WordCloudDatum,
 } from '../types';
 
+const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
+
 const CLOUD_COLORS = [
   '#FF1744', '#FF9100', '#e0cf13', '#00E676', '#00E5FF', '#2979FF', '#651FFF', '#ff04c5',
   '#D50000', '#FF6D00', '#FFD600', '#00C853', '#00B8D4', '#2962FF', '#6200EA', '#ea3bb8',
@@ -34,8 +37,7 @@ const CLOUD_COLORS = [
   '#FF0040', '#FF7F00', '#e4c309', '#33FF33', '#00c6c6', '#0000FF', '#8B00FF', '#d500d5',
 ];
 
-const intervals: TimeFilter[] = ['By Day', 'By Week', 'By Month', 'By Year'];
-
+// Intro Stickers Frontend Component
 export const IntroStickers = ({
   startDate,
   endDate,
@@ -100,6 +102,7 @@ export const IntroStickers = ({
   );
 };
 
+// Bar Chart Frontend Component
 export const BarGraph = memo(({
   title,
   data,
@@ -167,6 +170,7 @@ export const BarGraph = memo(({
   );
 });
 
+// Pie Chart Shape Function
 const renderActiveShape = (props: PieSectorDataItem) => {
   const RADIAN = Math.PI / 180;
   const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
@@ -209,6 +213,7 @@ const renderActiveShape = (props: PieSectorDataItem) => {
   );
 };
 
+// Pie Chart Frontend Component
 export const PieGraph = memo(({
   title,
   data,
@@ -260,6 +265,7 @@ export const PieGraph = memo(({
   );
 });
 
+// Leaderboard Frontend Component
 export const LeaderboardChart = memo(({
   title,
   data,
@@ -338,6 +344,7 @@ export const LeaderboardChart = memo(({
   );
 });
 
+// Word Cloud Frontend Component
 export const WordCloudChart = memo(({
   title,
   data,
@@ -364,7 +371,7 @@ export const WordCloudChart = memo(({
 
     return scalePower({
       domain: [min, max],
-      range: [20, 80],
+      range: [20, 80], 
       exponent: 0.5,
     });
   }, [data]);

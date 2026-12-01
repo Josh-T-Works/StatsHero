@@ -1,12 +1,12 @@
 import type { DateRange } from 'react-day-picker';
 import type { TimeFilter, YouTubeActivity } from '../types';
-import { useActivityFilters } from './useActivityFilters';
+import { useFilters } from './useFilters';
 import { useDistributionAnalytics } from './useDistributionAnalytics';
 import { useLeaderboardAnalytics } from './useLeaderboardAnalytics';
 import { useSummaryAnalytics } from './useSummaryAnalytics';
 import { useTitleWordCloud } from './useTitleWordCloud';
 
-interface UseAnalyticsOptions {
+interface UseStatsOptions {
   parsedData: YouTubeActivity[];
   selectedRange: DateRange | undefined;
   excludeMusic: boolean;
@@ -16,8 +16,8 @@ interface UseAnalyticsOptions {
   timeFilter: TimeFilter;
 }
 
-export function useAnalytics(options: UseAnalyticsOptions) {
-  const { filteredData, weeksWithVideos, monthsWithVideos } = useActivityFilters(options);
+export function useStats(options: UseStatsOptions) {
+  const { filteredData, weeksWithVideos, monthsWithVideos } = useFilters(options);
   const summary = useSummaryAnalytics(filteredData, options.timeFilter);
   const distributions = useDistributionAnalytics(filteredData);
   const leaderboards = useLeaderboardAnalytics(filteredData);
