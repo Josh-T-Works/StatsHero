@@ -16,17 +16,14 @@
     "vite": "^8.3.0"
   },
   "dependencies": {
-    "@daypicker/react": "^10.0.2",
     "@tailwindcss/vite": "^4.3.3",
     "@visx/responsive": "^4.0.0",
     "@visx/scale": "^4.0.0",
-    "@visx/text": "^4.0.0",
     "@visx/wordcloud": "^4.0.0",
     "react": "^19.3.0",
-    "react-datepicker": "^9.1.0",
     "react-dom": "^19.3.0",
-    "react-tailwindcss-datepicker": "^2.0.0",
     "recharts": "^3.10.1",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.3",
+    "react-day-picker": "^10.0.2"
   }
 }

@@ -3,7 +3,7 @@ import re
 import asyncio
 import httpx
 from supabase import create_client, Client
-from fastapi import FastAPI, HTTPException, Request, Header, Depends
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from dotenv import load_dotenv
@@ -31,7 +31,6 @@ app.add_middleware(
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
-APP_SECRET_TOKEN = os.getenv("APP_SECRET_TOKEN")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # --- Security: Input Validation Model ---
@@ -83,12 +82,7 @@ async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> li
         print(f"Error fetching YouTube batch: {e}")
         raise e
 
-# Security Dependency
-async def verify_app_token(x_app_token: str = Header(...)):
-    if x_app_token != APP_SECRET_TOKEN:
-        raise HTTPException(status_code=401, detail="Unauthorized client request")
-
-@app.post("/api/metadata", dependencies=[Depends(verify_app_token)])
+@app.post("/api/metadata")
 @limiter.limit("400/minute") # 360/min theoretical max for valid user
 async def get_video_metadata(request: Request, payload: VideoRequest):
     unique_ids = payload.video_ids
