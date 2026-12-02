@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { YouTubeActivity, WordCloudDatum } from '../types';
 
+// Stop words that are not included in bigrams
 const TITLE_STOP_WORDS = new Set([
   'a', 'an', 'the', 'this', 'that', 'these', 'those', 'each', 'every', 'all', 'both', 
   'some', 'any', 'few', 'more', 'most', 'other', 'another', 'such', 'no', 'nor',
@@ -28,14 +29,16 @@ const TITLE_STOP_WORDS = new Set([
   'try', 'not', 'year', 'first'
 ]);
 
+// Word Cloud Function
 export function useWordCloudStats(filteredData: YouTubeActivity[]): WordCloudDatum[] {
-  const titleWordCloudData = useMemo(() => {
+  const wordCloudData = useMemo(() => {
 
     if (!filteredData || filteredData.length === 0) return [];
 
     const wordMap = new Map<string, { count: number; casingCounts: Map<string, number> }>();
     const tokenRegex = /[a-zA-Z0-9]+(?:['’.-][a-zA-Z0-9]+)*/g;
 
+    // Filtering and counting word cloud candidates
     for (let i = 0; i < filteredData.length; i++) {
       const video = filteredData[i];
       if (!video.title) continue;
@@ -114,8 +117,8 @@ export function useWordCloudStats(filteredData: YouTubeActivity[]): WordCloudDat
       }
     }
 
+    // Return sorted array of top 250 phrases
     const sortedWords = Array.from(wordMap.entries()).sort((a, b) => b[1].count - a[1].count).slice(0, 250);
-
     return sortedWords.map(([cleanLower, stats]) => {
       let bestCasing = cleanLower;
       let maxCasingCount = 0;
@@ -133,5 +136,5 @@ export function useWordCloudStats(filteredData: YouTubeActivity[]): WordCloudDat
     });
   }, [filteredData]);
 
-  return titleWordCloudData;
+  return wordCloudData;
 }

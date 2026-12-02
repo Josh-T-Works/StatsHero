@@ -23,7 +23,7 @@ export function useAllStats(options: UseStatsOptions) {
   const barStats = useBarStats(filteredData, options.timeFilter);
   const pieStats = usePieStats(filteredData);
   const leaderboardStats = useLeaderboardStats(filteredData);
-  const wordCloudStats = useWordCloudStats(filteredData);
+  const wordCloudData = useWordCloudStats(filteredData);
 
   return {
     filteredData,
@@ -33,6 +33,6 @@ export function useAllStats(options: UseStatsOptions) {
     ...barStats,
     ...pieStats,
     ...leaderboardStats,
-    wordCloudStats,
+    wordCloudData,
   };
 }

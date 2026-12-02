@@ -12,6 +12,8 @@ interface UseFiltersOptions {
 }
 
 export function useFilters(options: UseFiltersOptions) {
+
+  // Deferred values used to keep the UI responsive amidst filter changes
   const { parsedData, selectedRange, excludeMusic, excludeShorts, excludeLong, excludeRepeats } = options;
   const deferredSelectedRange = useDeferredValue(selectedRange);
   const deferredExcludeMusic = useDeferredValue(excludeMusic);

@@ -4,7 +4,7 @@ import type { TimeFilter, YouTubeActivity } from '../types';
 export function useBarStats(filteredData: YouTubeActivity[], timeFilter: TimeFilter) {
 
   // Bar Chart Functions
-  const chartData = useMemo(() => {
+  const videoBarData = useMemo(() => {
     if (!filteredData || filteredData.length === 0) return [];
 
     const groupedData = new Map<number, number>(); 
@@ -107,7 +107,7 @@ export function useBarStats(filteredData: YouTubeActivity[], timeFilter: TimeFil
   // Fun Fact #2
   const channelMetrics = useMemo(() => {
     if (!filteredData || filteredData.length === 0) {
-      return { chartData: [], fiftyPercent: 0 };
+      return { videoBarData: [], fiftyPercent: 0 };
     }
 
     const channelCounts = new Map<string, number>();
@@ -132,17 +132,17 @@ export function useBarStats(filteredData: YouTubeActivity[], timeFilter: TimeFil
       if (runningSum >= fiftyPercentThreshold) break;
     }
 
-    const chartData = sortedChannels.slice(0, 16).map(([channelName, count]) => ({
+    const videoBarData = sortedChannels.slice(0, 16).map(([channelName, count]) => ({
       label: channelName,
       x: count,
     }));
 
-    return { chartData, fiftyPercent };
+    return { videoBarData, fiftyPercent };
   }, [filteredData]);
   const channelPercent = ((channelMetrics.fiftyPercent / uniqueChannels.size) * 100).toFixed(1);
 
   return {
-    chartData,
+    videoBarData,
     highestWatchDay,
     channelMetrics,
     channelPercent
