@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { PieGraphDatum, YouTubeActivity } from '../types';
 
-export function useDistributionAnalytics(filteredData: YouTubeActivity[]) {
+export function usePieStats(filteredData: YouTubeActivity[]) {
 
   // Time Watched Pie Chart
   const pieTimeData = useMemo(() => {

@@ -13,7 +13,7 @@ import {
   LeaderboardChart,
   WordCloudChart
 } from './components/StatsCharts';
-import { useStats } from './hooks/useStats';
+import { useAllStats } from './hooks/useAllStats';
 import { useTakeoutUpload } from './hooks/useTakeoutUpload';
 import type { TimeFilter } from './types';
 
@@ -124,8 +124,8 @@ function App() {
     categoryPieData,
     topVideosData,
     longestBingeData,
-    titleWordCloudData,
-  } = useStats({
+    wordCloudStats,
+  } = useAllStats({
     parsedData,
     selectedRange,
     excludeMusic,
@@ -318,7 +318,7 @@ function App() {
               <LeaderboardChart title="Longest Channel Binges" data={longestBingeData} />
 
               {/* Word Cloud */}
-              <WordCloudChart title="Common Video Titles" data={titleWordCloudData} />
+              <WordCloudChart title="Common Video Titles" data={wordCloudStats} />
 
               {/* Final Message */}
               <div className="bg-yellow-500 rounded-lg mx-auto w-[80%] max-w-5xl p-6 text-center">

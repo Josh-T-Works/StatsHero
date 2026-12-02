@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { YouTubeActivity } from '../types';
 
-export function useLeaderboardAnalytics(filteredData: YouTubeActivity[]) {
+export function useLeaderboardStats(filteredData: YouTubeActivity[]) {
 
   // Most Rewatched Videos Leaderboard
   const topVideosData = useMemo(() => {

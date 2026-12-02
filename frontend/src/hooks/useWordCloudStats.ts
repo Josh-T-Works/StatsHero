@@ -28,7 +28,7 @@ const TITLE_STOP_WORDS = new Set([
   'try', 'not', 'year', 'first'
 ]);
 
-export function useTitleWordCloud(filteredData: YouTubeActivity[]): WordCloudDatum[] {
+export function useWordCloudStats(filteredData: YouTubeActivity[]): WordCloudDatum[] {
   const titleWordCloudData = useMemo(() => {
 
     if (!filteredData || filteredData.length === 0) return [];
