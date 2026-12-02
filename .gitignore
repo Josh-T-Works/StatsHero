@@ -43,4 +43,5 @@ frontend/**/*.njsproj
 frontend/**/*.sln
 frontend/**/*.sw?
 
+# Test file for local deployment testing
 mockData.json

@@ -1,3 +1,4 @@
+# Necessary Libraries
 import os
 import re
 import asyncio
@@ -11,6 +12,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
+# Load .env File
 load_dotenv()
 
 # Initialize Rate Limiter
@@ -27,15 +29,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- Configuration ---
+# Key Configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-# --- Security: Input Validation Model ---
+# Input Validation
 class VideoRequest(BaseModel):
-    # Enforce a hard cap slightly above your frontend chunk size (2500)
+
+    # Enforced hard cap slightly above frontend chunk size (2500)
     video_ids: list[str] = Field(..., max_length=3000)
 
     @field_validator('video_ids')
@@ -48,8 +51,8 @@ class VideoRequest(BaseModel):
                 raise ValueError(f"Invalid YouTube ID format detected: {vid}")
         return v
 
+# Converts YouTube's PT1H2M33S format into total integer seconds.
 def parse_duration_to_seconds(iso_duration: str) -> int:
-    """Converts YouTube's PT1H2M33S format into total integer seconds."""
     if not iso_duration:
         return 0
     match = re.match(r'^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$', iso_duration)
@@ -60,8 +63,8 @@ def parse_duration_to_seconds(iso_duration: str) -> int:
     seconds = int(match.group(3) or 0)
     return hours * 3600 + minutes * 60 + seconds
 
+# Fetches a batch of 50 videos from the YouTube Data API v3 asynchronously
 async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> list[dict]:
-    """Fetches a batch of 50 videos from the YouTube API asynchronously."""
     ids_string = ','.join(batch)
     url = f"https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,topicDetails&id={ids_string}&key={YOUTUBE_API_KEY}"
     try:
@@ -84,14 +87,15 @@ async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> li
 
 @app.post("/api/metadata")
 @limiter.limit("400/minute") # 360/min theoretical max for valid user
+
+# Gather video metadata from Supabase and YouTube Data API v3
 async def get_video_metadata(request: Request, payload: VideoRequest):
     unique_ids = payload.video_ids
     if not unique_ids:
         return {"metadata": []}
     
-    # 1. Asynchronously check Supabase for cached videos
+    # Asynchronously check Supabase for cached videos
     cached_videos = []
-    
     def fetch_cached(batch):
         return supabase.table('videos').select('*').in_('id', batch).execute().data
 
@@ -109,7 +113,7 @@ async def get_video_metadata(request: Request, payload: VideoRequest):
     cached_ids = {video['id'] for video in cached_videos}
     missing_ids = [vid for vid in unique_ids if vid not in cached_ids]
 
-    # 2. Fetch missing videos from YouTube API concurrently
+    # Fetch missing videos from YouTube API concurrently
     new_videos = []
     if missing_ids:
         async with httpx.AsyncClient() as client:
@@ -125,7 +129,8 @@ async def get_video_metadata(request: Request, payload: VideoRequest):
 
         found_ids = {vid['id'] for vid in new_videos}
         dead_ids = [vid for vid in missing_ids if vid not in found_ids]
-        
+
+        # Caches privated or deleted videos to prevent them from repeatedly calling Data API
         dead_videos = []
         for dead_id in dead_ids:
             dead_videos.append({
@@ -137,7 +142,7 @@ async def get_video_metadata(request: Request, payload: VideoRequest):
         
         new_videos.extend(dead_videos)
 
-    # 3. Asynchronously Upsert new videos into Supabase
+    # Asynchronously upsert new videos into Supabase
     if new_videos:
         def upsert_videos(batch):
             # Using upsert prevents crashing on duplicate ID inserts 
@@ -150,4 +155,5 @@ async def get_video_metadata(request: Request, payload: VideoRequest):
         
         await asyncio.gather(*upsert_tasks, return_exceptions=True)
 
+    # Returns all valid videos cached and processed
     return {"metadata": cached_videos + new_videos}

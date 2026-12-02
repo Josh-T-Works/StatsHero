@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo } from 'react';
 import type { DateRange } from 'react-day-picker';
 import type { YouTubeActivity } from '../types';
 
-interface UseActivityFiltersOptions {
+interface UseFiltersOptions {
   parsedData: YouTubeActivity[];
   selectedRange: DateRange | undefined;
   excludeMusic: boolean;
@@ -11,7 +11,9 @@ interface UseActivityFiltersOptions {
   excludeRepeats: boolean;
 }
 
-export function useActivityFilters(options: UseActivityFiltersOptions) {
+export function useFilters(options: UseFiltersOptions) {
+
+  // Deferred values used to keep the UI responsive amidst filter changes
   const { parsedData, selectedRange, excludeMusic, excludeShorts, excludeLong, excludeRepeats } = options;
   const deferredSelectedRange = useDeferredValue(selectedRange);
   const deferredExcludeMusic = useDeferredValue(excludeMusic);

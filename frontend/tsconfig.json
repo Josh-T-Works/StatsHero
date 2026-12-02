@@ -1,3 +1,4 @@
+// TypeScript Build Configuration
 {
   "compilerOptions": {
     "target": "es2023",

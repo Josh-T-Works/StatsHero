@@ -8,6 +8,7 @@ type TakeoutWorkerMessage =
   | { type: 'result'; data: YouTubeActivity[] }
   | { type: 'error'; message: string };
 
+// Parse Takeout data off the main thread so large files do not block the UI.
 const parseTakeoutInWorker = (
   file: File,
   onProgress: (message: string) => void,
@@ -36,6 +37,7 @@ const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
+// Extract IDs from supported YouTube URL formats; callers validate the ID shape.
 const getVideoId = (titleUrl: string): string | null => {
   if (titleUrl.includes('watch?v=')) {
     return titleUrl.split('watch?v=')[1].substring(0, 11);
@@ -54,8 +56,11 @@ export function useTakeoutUpload() {
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const handleFileUpload = async (file?: File) => {
+
+    // Nothing to process if the file picker was cleared.
     if (!file) return;
 
+    // Reject oversized files before sending them to the parser worker.
     if (file.size > 250 * 1024 * 1024) {
       setUploadError('File is too large. Please upload a file under 250MB.');
       return;
@@ -77,8 +82,9 @@ export function useTakeoutUpload() {
       }
 
       const rawData = await parseTakeoutInWorker(file, () => setProcessingPercent(0));
+      // Keep watch events with supported video URLs and valid YouTube IDs.
       const extractedData = rawData.filter(item => {
-        if (!item.title || !item.title.startsWith('Watched ')) return false;
+        if (!item.title || !item.title.startsWith('Watched ') || item.details) return false;
         if (typeof item.titleUrl !== 'string') return false;
 
         const id = getVideoId(item.titleUrl);
@@ -91,8 +97,10 @@ export function useTakeoutUpload() {
         );
       }
 
+      // Fetch metadata once per video while preserving every watch event below.
       const uniqueIds = new Set<string>();
 
+      // "Details" always contains "From Google Ads" if present
       extractedData.forEach(video => {
         if (!video.titleUrl || !video.title || video.details) return;
         const id = getVideoId(video.titleUrl);
@@ -108,6 +116,7 @@ export function useTakeoutUpload() {
         const CHUNK_SIZE = 2500;
         const chunks = [];
 
+        // Bound each request size and run no more than three metadata requests at once.
         for (let i = 0; i < idsArray.length; i += CHUNK_SIZE) chunks.push(idsArray.slice(i, i + CHUNK_SIZE));
 
         let processedCount = 0;
@@ -159,6 +168,7 @@ export function useTakeoutUpload() {
       }
 
       const metadataMap = new Map(metadata.map(item => [item.id, item]));
+      // Keep activity even when metadata is unavailable; metadata fields stay undefined.
       const mergedData = extractedData.map(video => {
         const id = video.titleUrl ? getVideoId(video.titleUrl) : null;
         const meta = id ? metadataMap.get(id) : null;
@@ -177,6 +187,7 @@ export function useTakeoutUpload() {
         return timeA - timeB;
       });
 
+      // Consumers receive the completed activity list in chronological order.
       setParsedData(mergedData);
     } catch (error) {
       console.error('Error processing file:', error);

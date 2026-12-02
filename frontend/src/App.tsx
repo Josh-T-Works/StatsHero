@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/style.css';
-import chartImg from './assets/Chart.png';
 import LogoL from './assets/Logo_L.svg';
+import chartImg from './assets/Chart.png';
 import pie1Img from './assets/Pie1.png';
 import pie2Img from './assets/Pie2.png';
 import wordCloudImg from './assets/WordCloud.png';
 import {
-  BarGraph,
   IntroStickers,
-  LeaderboardChart,
+  BarGraph,
   PieGraph,
-  WordCloudChart,
-} from './components/AnalyticsCharts';
-import { useAnalytics } from './hooks/useAnalytics';
+  LeaderboardChart,
+  WordCloudChart
+} from './components/StatsCharts';
+import { useAllStats } from './hooks/useAllStats';
 import { useTakeoutUpload } from './hooks/useTakeoutUpload';
 import type { TimeFilter } from './types';
 
@@ -64,9 +64,12 @@ const getQuickFilterRange = (filter: QuickFilter): DateRange | undefined => {
 
 //////////////////////////// Start of App ////////////////////////////
 function App() {
+
+  // Filename State
   const [selectedFilename, setSelectedFilename] = useState('');
   const { parsedData, isParsing, processingPercent, uploadError, handleFileUpload } = useTakeoutUpload();
-  // Interval Filter State
+  
+  // Time Interval State
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('By Day');
 
   // Help Popup State
@@ -105,6 +108,7 @@ function App() {
     settingsButtonRef.current?.focus();
   };
 
+  // Gathers all data from hooks
   const {
     filteredData,
     weeksWithVideos,
@@ -114,7 +118,7 @@ function App() {
     uniqueChannels,
     totalHoursWatched,
     totalActiveDays,
-    chartData,
+    videoBarData,
     highestWatchDay,
     channelMetrics,
     channelPercent,
@@ -124,8 +128,8 @@ function App() {
     categoryPieData,
     topVideosData,
     longestBingeData,
-    titleWordCloudData,
-  } = useAnalytics({
+    wordCloudData,
+  } = useAllStats({
     parsedData,
     selectedRange,
     excludeMusic,
@@ -135,6 +139,7 @@ function App() {
     timeFilter,
   });
 
+  // Random Week & Random Month Button Functions
   const handleRandomWeek = () => {
     if (weeksWithVideos.length === 0) return;
     let randomIndex = Math.floor(Math.random() * weeksWithVideos.length);
@@ -158,7 +163,7 @@ function App() {
     setSelectedRange(monthsWithVideos[randomIndex]);
     setActiveQuickFilter('Random Month' as any);
   };
-  
+
   // Frontend element layout
   return (
     <>
@@ -293,13 +298,13 @@ function App() {
               {/* Bar Graphs & Fun Facts */}
               <BarGraph 
                 title="Number of Videos Watched" 
-                data={chartData} 
+                data={videoBarData} 
                 showIntervalTabs 
                 timeFilter={timeFilter}
                 setTimeFilter={setTimeFilter}
               />
               <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-red-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
-              <BarGraph title="Most Watched Channels" data={channelMetrics.chartData} />
+              <BarGraph title="Most Watched Channels" data={channelMetrics.videoBarData} />
               <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-red-500 mr-1.5">{channelPercent}%</b> of channels you've watched!)</span>
               
               {/* Pie Charts */}
@@ -318,7 +323,7 @@ function App() {
               <LeaderboardChart title="Longest Channel Binges" data={longestBingeData} />
 
               {/* Word Cloud */}
-              <WordCloudChart title="Common Video Titles" data={titleWordCloudData} />
+              <WordCloudChart title="Common Video Titles" data={wordCloudData} />
 
               {/* Final Message */}
               <div className="bg-yellow-500 rounded-lg mx-auto w-[80%] max-w-5xl p-6 text-center">

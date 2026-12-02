@@ -1,12 +1,17 @@
 # StatsHero
 
-StatsHero turns a Google Takeout YouTube watch-history export into charts and viewing insights. It is designed to be self-hosted.
+StatsHero turns expansive YouTube activity into clear, engaging insights. These insights 
+come in a variety of charts and illustrations, aiming to give users a simple and diverse 
+viewing experience.
 
 ## How it works
 
-- The frontend parses `MyActivity.json` in the browser using a Web Worker and WebAssembly. The Takeout file itself is not uploaded.
-- The frontend sends unique YouTube video IDs to the backend to retrieve public video metadata.
-- The backend checks a Supabase cache and fetches missing metadata from the YouTube Data API, then stores it in Supabase.
+- The frontend parses `MyActivity.json` in the browser using a Web Worker and WebAssembly. 
+The Takeout file itself is not uploaded.
+- The frontend sends unique YouTube video IDs to the backend to retrieve public video 
+metadata.
+- The backend checks a Supabase cache and fetches missing metadata from the YouTube Data API, 
+then stores it in Supabase.
 
 ## Requirements
 
@@ -33,7 +38,8 @@ SUPABASE_KEY=your-supabase-key
 YOUTUBE_API_KEY=your-youtube-data-api-key
 ```
 
-Keep these values private and do not commit the file. The Supabase key is used by the backend; do not put it in frontend configuration.
+Keep these values private and do not commit the file. The Supabase key is used by the 
+backend; do not put it in frontend configuration.
 
 ## Run locally
 
@@ -54,7 +60,8 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. In development, the frontend uses `http://localhost:8000` for the metadata API by default.
+Open the local URL printed by Vite. In development, the frontend uses `http://localhost:8000` 
+for the metadata API by default.
 
 ## Build and host
 
@@ -65,6 +72,9 @@ npm ci
 npm run build
 ```
 
-The generated site is in `frontend/dist`. Host it alongside the FastAPI backend, or host the backend separately and set `VITE_API_URL` to the backend origin when building the frontend. If unset in a production build, the frontend calls its own origin for the API.
+The generated site is in `frontend/dist`. Host it alongside the FastAPI backend, or host the 
+backend separately and set `VITE_API_URL` to the backend origin when building the frontend. 
+If unset in a production build, the frontend calls its own origin for the API.
 
-The backend requires the environment variables above and a reachable Supabase project and YouTube Data API. Keep the backend credentials server-side.
+The backend requires the environment variables above and a reachable Supabase project and 
+YouTube Data API. Keep the backend credentials server-side.

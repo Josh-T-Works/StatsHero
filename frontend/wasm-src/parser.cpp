@@ -1,3 +1,5 @@
+// Necessary Libraries
+// (Works with Single Instruction, Multiple Data JSON (simdjson.cpp))
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
 #include <string>
@@ -6,7 +8,7 @@
 
 using namespace emscripten;
 
-// We accept a raw memory pointer and length from React
+// Accept raw memory pointer and length from React
 val parseTakeout(uintptr_t bufferPtr, size_t length) {
     const char* jsonBuffer = reinterpret_cast<const char*>(bufferPtr);
     
@@ -17,7 +19,7 @@ val parseTakeout(uintptr_t bufferPtr, size_t length) {
     simdjson::ondemand::parser parser;
     simdjson::ondemand::document doc;
     
-    // Initialize the parser over our memory block
+    // Initialize the parser over memory block
     auto error = parser.iterate(jsonBuffer, length, length + simdjson::SIMDJSON_PADDING).get(doc);
     if (error) {
         return results; // Return empty if parsing fails
@@ -40,12 +42,12 @@ val parseTakeout(uintptr_t bufferPtr, size_t length) {
         
         if (isAd) continue; // Drop ads immediately, saving memory
 
-        // --- 2. Extraction & Handoff Logic ---
+        // Extraction & Handoff Logic
         // Create a native JavaScript Object
-        val entry = val::object();
-        
+        val entry = val::object(); 
         std::string_view title, titleUrl, timeStr;
         
+        // Get video title, url (PK), and time when watched
         if (!element["title"].get(title)) {
             entry.set("title", std::string(title));
         }
