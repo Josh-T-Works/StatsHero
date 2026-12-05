@@ -71,7 +71,7 @@ export const IntroStickers = ({
 
         <div className=" flex flex-col items-center flex-1 min-w-[280px] bg-purple-200 rounded-3xl p-8">
           <span className="text-purple-600 font-semibold uppercase tracking-wider text-2xl mb-3">
-            Total Channels
+            Identified Channels
           </span>
           <span className="text-6xl md:text-9xl font-extrabold text-purple-900">
             {totalChannels}
@@ -82,7 +82,7 @@ export const IntroStickers = ({
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
         <div className="flex flex-col items-center flex-1 min-w-[280px] bg-red-200 rounded-3xl p-8">
           <span className="text-red-600 font-semibold uppercase tracking-wider text-2xl mb-3">
-            Total Hours of Videos
+            Hours of Videos Clicked
           </span>
           <span className="text-6xl md:text-9xl font-extrabold text-red-900">
             {totalHoursWatched}

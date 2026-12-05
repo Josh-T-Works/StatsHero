@@ -2,15 +2,18 @@
 import os
 import re
 import asyncio
+import logging
 import httpx
 from supabase import create_client, Client
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from dotenv import load_dotenv
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+
+logger = logging.getLogger(__name__)
 
 # Load .env File
 load_dotenv()
@@ -66,9 +69,16 @@ def parse_duration_to_seconds(iso_duration: str) -> int:
 # Fetches a batch of 50 videos from the YouTube Data API v3 asynchronously
 async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> list[dict]:
     ids_string = ','.join(batch)
-    url = f"https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,topicDetails&id={ids_string}&key={YOUTUBE_API_KEY}"
     try:
-        response = await client.get(url, timeout=300.0)
+        response = await client.get(
+            "https://www.googleapis.com/youtube/v3/videos",
+            params={
+                "part": "snippet,contentDetails,topicDetails",
+                "id": ids_string,
+                "key": YOUTUBE_API_KEY,
+            },
+            timeout=300.0,
+        )
         response.raise_for_status()
         yt_response = response.json()
         
@@ -81,9 +91,15 @@ async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> li
                 'category_id': int(item.get('snippet', {}).get('categoryId', 0))
             })
         return new_vids
-    except Exception as e:
-        print(f"Error fetching YouTube batch: {e}")
-        raise e
+    except httpx.HTTPError as exc:
+        if isinstance(exc, httpx.HTTPStatusError):
+            logger.warning("YouTube API returned HTTP %s", exc.response.status_code)
+        else:
+            logger.warning("YouTube API request failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to retrieve video metadata from YouTube.",
+        ) from None
 
 @app.post("/api/metadata")
 @limiter.limit("400/minute") # 360/min theoretical max for valid user
