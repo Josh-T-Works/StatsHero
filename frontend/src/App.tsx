@@ -297,7 +297,7 @@ function App() {
 
               {/* Bar Graphs & Fun Facts */}
               <BarGraph 
-                title="Number of Videos Watched" 
+                title="Number of Watched Videos" 
                 data={videoBarData} 
                 showIntervalTabs 
                 timeFilter={timeFilter}
@@ -305,7 +305,7 @@ function App() {
               />
               <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-red-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.videoBarData} />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your watched videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (<b className="text-red-500 mr-1.5">{channelPercent}%</b> of channels you've watched!)</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> identified channels! (or <b className="text-red-500 mr-1.5 ml-1.5">{channelPercent}%</b> of your total identified channels!)</span>
               
               {/* Pie Charts */}
               <div className="grid grid-cols-2 gap-2 md:gap-4">
@@ -314,7 +314,7 @@ function App() {
               </div>
               <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
               <div className="grid grid-cols-2 gap-2 md:gap-4">
-                <PieGraph title="Age of Videos Watched" data={publishDateData} />
+                <PieGraph title="Age of Watched Videos" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
               </div>
 

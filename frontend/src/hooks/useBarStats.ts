@@ -129,7 +129,7 @@ export function useBarStats(filteredData: YouTubeActivity[], timeFilter: TimeFil
     for (let i = 0; i < sortedChannels.length; i++) {
       runningSum += sortedChannels[i][1];
       fiftyPercent++;
-      if (runningSum >= fiftyPercentThreshold) break;
+      if (runningSum > fiftyPercentThreshold) break;
     }
 
     const videoBarData = sortedChannels.slice(0, 16).map(([channelName, count]) => ({
