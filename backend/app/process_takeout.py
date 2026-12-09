@@ -27,12 +27,14 @@ limiter = Limiter(key_func=get_remote_address)
 app = FastAPI()
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"], # Change to specific origin in production
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+if os.getenv("APP_ENV") != "production":
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 # Key Configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL")
