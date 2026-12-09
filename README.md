@@ -65,16 +65,21 @@ for the metadata API by default.
 
 ## Build and host
 
-Build the static frontend from `frontend`:
+The repository-root `Dockerfile` builds the Vite frontend and packages it with the FastAPI
+backend in one container. FastAPI serves the generated frontend from the same origin as
+`/api/metadata`, so no production `VITE_API_URL` is needed.
+
+To build and run the combined app locally from the repository root:
 
 ```powershell
-npm ci
-npm run build
+docker build -t statshero .
+docker run --rm -p 8080:8080 --env-file backend/.env statshero
 ```
 
-The generated site is in `frontend/dist`. Host it alongside the FastAPI backend, or host the 
-backend separately and set `VITE_API_URL` to the backend origin when building the frontend. 
-If unset in a production build, the frontend calls its own origin for the API.
+For Cloud Run continuous deployment, select the repository root as the build context and
+the root `Dockerfile`. Configure `SUPABASE_URL`, `SUPABASE_KEY`, and `YOUTUBE_API_KEY` on
+the Cloud Run service, using Secret Manager for credentials. Do not commit `.env` files;
+the root `.dockerignore` excludes them from container builds.
 
-The backend requires the environment variables above and a reachable Supabase project and 
-YouTube Data API. Keep the backend credentials server-side.
+The backend requires a reachable Supabase project and YouTube Data API. Keep the backend
+credentials server-side.

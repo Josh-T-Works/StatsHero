@@ -305,11 +305,11 @@ function App() {
               />
               <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-red-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
               <BarGraph title="Most Watched Channels" data={channelMetrics.videoBarData} />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> identified channels! (or <b className="text-red-500 mr-1.5 ml-1.5">{channelPercent}%</b> of your total identified channels!)</span>
+              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (or <b className="text-red-500 mr-1.5 ml-1.5">{channelPercent}%</b> of your total identified channels!)</span>
               
               {/* Pie Charts */}
               <div className="grid grid-cols-2 gap-2 md:gap-4">
-                <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="Calculated using your device's current time zone, not the location where you watched from." />
+                <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="This is calculated using your device's current time zone, not the time zone where you watched from." />
                 <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
               <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
@@ -353,7 +353,7 @@ function App() {
           <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
               <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-800">How to Get Your Google Takeout File</h2>
-              <button ref={helpCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeHelpModal}>&times;</button>
+              <button ref={helpCloseRef} type="button" className="cursor-pointer rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeHelpModal}>&times;</button>
             </div>
             <ol className="list-decimal space-y-3 pl-5 text-left text-lg leading-relaxed text-slate-700">
               <li>Go to <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer" className="cursor-pointer font-medium text-blue-500 underline hover:text-blue-400">Google Takeout</a> and sign in with the Google account you use for YouTube.</li>
@@ -392,7 +392,7 @@ function App() {
           <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
               <h2 id="settings-title" className="text-3xl font-semibold text-slate-800">Customize Filters</h2>
-              <button ref={settingsCloseRef} type="button" className="rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
+              <button ref={settingsCloseRef} type="button" className="cursor-pointer rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
             </div>
 
             <div className="flex flex-col gap-4">

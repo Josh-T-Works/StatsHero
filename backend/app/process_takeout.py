@@ -3,10 +3,12 @@ import os
 import re
 import asyncio
 import logging
+from pathlib import Path
 import httpx
 from supabase import create_client, Client
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from dotenv import load_dotenv
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -94,6 +96,32 @@ async def fetch_youtube_batch(client: httpx.AsyncClient, batch: list[str]) -> li
     except httpx.HTTPError as exc:
         if isinstance(exc, httpx.HTTPStatusError):
             logger.warning("YouTube API returned HTTP %s", exc.response.status_code)
+            try:
+                error_payload = exc.response.json()
+            except ValueError:
+                error_payload = {}
+
+            error = error_payload.get('error', {}) if isinstance(error_payload, dict) else {}
+            reasons = set()
+            if isinstance(error, dict):
+                api_errors = error.get('errors', [])
+                if isinstance(api_errors, list):
+                    for item in api_errors:
+                        reason = item.get('reason') if isinstance(item, dict) else None
+                        if isinstance(reason, str):
+                            reasons.add(reason)
+                if error.get('status') == 'RESOURCE_EXHAUSTED':
+                    reasons.add('quotaExceeded')
+
+            if reasons.intersection({
+                'quotaExceeded',
+                'dailyLimitExceeded',
+                'dailyLimitExceededUnreg',
+            }):
+                raise HTTPException(
+                    status_code=503,
+                    detail={'code': 'youtube_daily_quota_exceeded'},
+                ) from None
         else:
             logger.warning("YouTube API request failed (%s)", type(exc).__name__)
         raise HTTPException(
@@ -173,3 +201,10 @@ async def get_video_metadata(request: Request, payload: VideoRequest):
 
     # Returns all valid videos cached and processed
     return {"metadata": cached_videos + new_videos}
+
+
+frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.mount("/", StaticFiles(directory=str(frontend_dist), html=True), name="frontend")
+else:
+    logger.info("Frontend build directory %s not found; static file serving is disabled", frontend_dist)

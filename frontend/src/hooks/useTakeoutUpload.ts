@@ -140,6 +140,27 @@ export function useTakeoutUpload() {
                 if (response.status === 429) {
                   throw new UserFriendlyError('Too many requests right now. Please wait a moment and try again.');
                 }
+                if (response.status === 503) {
+                  let body: unknown;
+                  try {
+                    body = await response.json();
+                  } catch {
+                    throw new UserFriendlyError('Servers are temporarily unavailable. Please wait a moment and try again.');
+                  }
+                  if (
+                    typeof body === 'object'
+                    && body !== null
+                    && 'detail' in body
+                    && typeof body.detail === 'object'
+                    && body.detail !== null
+                    && 'code' in body.detail
+                    && body.detail.code === 'youtube_daily_quota_exceeded'
+                  ) {
+                    throw new UserFriendlyError(
+                      'The daily YouTube data quota has been exceeded. Please try again tomorrow.',
+                    );
+                  }
+                }
                 if (response.status >= 500) {
                   throw new UserFriendlyError('Servers are temporarily unavailable. Please wait a moment and try again.');
                 }

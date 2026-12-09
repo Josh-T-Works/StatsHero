@@ -82,7 +82,7 @@ export const IntroStickers = ({
       <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
         <div className="flex flex-col items-center flex-1 min-w-[280px] bg-red-200 rounded-3xl p-8">
           <span className="text-red-600 font-semibold uppercase tracking-wider text-2xl mb-3">
-            Hours of Videos Clicked
+            Hours of Clicked Videos
           </span>
           <span className="text-6xl md:text-9xl font-extrabold text-red-900">
             {totalHoursWatched}
@@ -239,7 +239,7 @@ export const PieGraph = memo(({
           >
             ?
             {showTooltip && (
-              <div className="absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 rounded-lg border-2 border-slate-700 p-3 text-center text-sm font-normal">
+              <div className="absolute bottom-full left-1/2 mb-2 w-65 -translate-x-1/2 rounded-lg border-2 border-slate-700 p-3 text-center text-sm font-normal">
                 {tooltip}
               </div>
             )}
