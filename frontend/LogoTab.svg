@@ -1,26 +1,26 @@
-<svg width="100" height="150" viewBox="0 0 100 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="100" height="7.5" transform="matrix(1 0 0 -1 0 7.5)" fill="white"/>
-<rect width="100" height="7.5" transform="matrix(1 0 0 -1 0 150)" fill="white"/>
-<rect x="5" y="97.5" width="4" height="45" fill="white"/>
-<rect x="91" y="97.5" width="4" height="45" fill="white"/>
+<svg width="164" height="177" viewBox="0 0 164 177" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="164" height="177" rx="16" fill="white"/>
+<path d="M32 20.5H132V13H32V20.5Z" fill="black"/>
+<rect x="32" y="155.5" width="100" height="7.5" fill="black"/>
+<rect x="37" y="110.5" width="4" height="45" fill="black"/>
+<rect x="123" y="110.5" width="4" height="45" fill="black"/>
 <g filter="url(#filter0_n_72_4)">
-<path d="M8.80502 50.0472L50.5024 72.6887L91.195 50.0472H8.80502Z" fill="#FFA6A6"/>
-<path d="M8.80502 50.0472L50.5024 72.6887L91.195 50.0472H8.80502Z" stroke="#FFA6A6" stroke-width="1.59"/>
+<path d="M40.805 63.0472L82.5024 85.6887L123.195 63.0472H40.805Z" fill="#FFA6A6" stroke-width="1.59" stroke="#FFA6A6"/>
 </g>
-<rect width="101.512" height="4.34875" transform="matrix(0.875771 -0.482728 0.237943 0.971279 5.1004 97.6086)" fill="white"/>
-<rect x="91" y="7.5" width="4" height="45" fill="white"/>
-<rect x="5" y="7.5" width="4" height="45" fill="white"/>
-<rect width="101.574" height="4.34738" transform="matrix(0.874744 0.484586 -0.239071 0.971002 6.02954 48.3406)" fill="white"/>
+<rect width="101.512" height="4.34875" transform="matrix(0.875771 -0.482728 0.237943 0.971279 37.1004 110.609)" fill="black"/>
+<rect x="123" y="20.5" width="4" height="45" fill="black"/>
+<rect x="37" y="20.5" width="4" height="45" fill="black"/>
+<rect width="101.574" height="4.34738" transform="matrix(0.874744 0.484586 -0.239071 0.971002 38.0295 61.3406)" fill="black"/>
 <g filter="url(#filter1_n_72_4)">
-<rect x="9" y="31.5" width="82" height="18" fill="#FFA6A6"/>
+<rect x="41" y="44.5" width="82" height="18" fill="#FFA6A6"/>
 </g>
-<rect x="14.6289" y="112.5" width="8" height="30" fill="#FF0000"/>
-<rect x="77.6289" y="112.5" width="8" height="30" fill="#FF0000"/>
-<rect x="30.8176" y="104.717" width="8.1761" height="37.7359" fill="#FF0000"/>
-<rect x="62.6289" y="105" width="8" height="37.5" fill="#FF0000"/>
-<rect x="46.6289" y="94.5" width="8" height="48" fill="#FF0000"/>
+<rect x="46.6289" y="125.5" width="8" height="30" fill="#FF0000"/>
+<rect x="109.629" y="125.5" width="8" height="30" fill="#FF0000"/>
+<rect x="62.8176" y="117.717" width="8.1761" height="37.7359" fill="#FF0000"/>
+<rect x="94.6289" y="118" width="8" height="37.5" fill="#FF0000"/>
+<rect x="78.6289" y="107.5" width="8" height="48" fill="#FF0000"/>
 <defs>
-<filter id="filter0_n_72_4" x="8.42566" y="49.2522" width="85.8332" height="24.3437" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<filter id="filter0_n_72_4" x="40.4257" y="62.2522" width="85.8332" height="24.3437" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
 <feTurbulence type="fractalNoise" baseFrequency="1 1" stitchTiles="stitch" numOctaves="3" result="noise" seed="6679" />
@@ -36,7 +36,7 @@
 <feMergeNode in="color1" />
 </feMerge>
 </filter>
-<filter id="filter1_n_72_4" x="9" y="31.5" width="82" height="18" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<filter id="filter1_n_72_4" x="41" y="44.5" width="82" height="18" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
 <feTurbulence type="fractalNoise" baseFrequency="1 1" stitchTiles="stitch" numOctaves="3" result="noise" seed="2322" />
