@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/style.css';
-import LogoL from './assets/Logo_L.svg';
+import Logo from './assets/Logo.svg';
 import chartImg from './assets/Chart.png';
 import pie1Img from './assets/Pie1.png';
 import pie2Img from './assets/Pie2.png';
@@ -171,7 +171,7 @@ function App() {
         {/* Logo */}
         <header className="px-6 py-4">
           <div className="flex">
-            <img src={LogoL} alt="StatsHero Logo" className="w-8 mr-4"/>
+            <img src={Logo} alt="StatsHero Logo" className="w-8 mr-4"/>
             <p className="text-slate-500 text-sm"><span className="text-slate-800 text-2xl font-bold">StatsHero</span><br/ >© 2026 Josh-T-Works</p>
           </div>
         </header>
@@ -505,7 +505,7 @@ function App() {
           <div role="dialog" aria-modal="true" className="relative flex w-full max-w-md flex-col items-center rounded-xl bg-white p-10 shadow-xl">
             <h2 className="mb-2 text-3xl font-semibold text-slate-800 text-center">Generating Your Stats</h2>
             <p className="text-xl text-slate-700 text-center mb-8">One Moment Please...</p>
-            <img src={LogoL} alt="StatsHero Logo Flashing" className="mb-10 w-28 animate-blink" />
+            <img src={Logo} alt="StatsHero Logo Flashing" className="mb-10 w-28 animate-blink" />
             <div className="w-full">
               <div className="h-4 w-full overflow-hidden rounded-full bg-slate-200">
                 <div
