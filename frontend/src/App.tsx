@@ -185,7 +185,7 @@ function App() {
             {/* Text Left */}
             <div className="space-y-5 leading-relaxed md:space-y-6 md:text-lg">
               <p>
-                Have you ever wanted a broad snapshot of your YouTube activity? <br />
+                Have you ever wanted a broad snapshot of your YouTube activity?
                 Then you've come to the right place!
                 <br /><br />
                 <b>StatsHero</b> turns expansive YouTube activity into clear, engaging insights.
@@ -336,7 +336,7 @@ function App() {
                 <p className="mt-4 text-base text-white sm:text-lg md:text-2xl">
                   <span className="text-xl md:text-3xl"><b>Thank you</b></span>{' '}
                   for visiting my website. I hope you learned something new! :) <br /><br />
-                  If you haven't already, I highly recommend applying some custom filters (top right corner).<br />
+                  If you haven't already, I highly recommend applying some custom filters.
                   They can drastically change the visualized data and reveal more unique insights!<br /><br />
                   <span className="text-xl md:text-3xl"><b>Have a nice day!</b></span><br />
                 </p>

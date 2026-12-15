@@ -138,10 +138,8 @@ export const BarGraph = memo(({
     ? (mobileDataSelection === 'last' ? data.slice(-10) : data.slice(0, 10))
     : data;
 
-  const formatTickLabel = (label: string) => {
-    const maxLength = isMobile ? 18 : 20;
-    return label.length > maxLength ? `${label.substring(0, maxLength)}...` : label;
-  };
+  const formatTickLabel = (label: string) =>
+    label.length > 20 ? `${label.substring(0, 20)}...` : label;
 
   return (
     <div className="relative flex flex-col items-center w-full bg-white">
@@ -193,7 +191,7 @@ export const BarGraph = memo(({
             <YAxis tick={{ fill: '#334155' }} tickLine={false} axisLine={false} />
             <Tooltip
               cursor={{ fill: '#d0d0d0' }}
-              contentStyle={{ borderRadius: '8px', border: 'none', fontSize: 18, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+              contentStyle={{ borderRadius: '8px', border: 'none', fontSize: isMobile ? 16 : 18, boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
             />
             <Bar dataKey="x" name="Videos Watched" fill="#ef4444" radius={[4, 4, 0, 0]} />
           </BarChart>
