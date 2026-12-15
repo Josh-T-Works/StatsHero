@@ -32,7 +32,7 @@ const quickFilters = [
 
 type QuickFilter = (typeof quickFilters)[number];
 const rangeDateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
+  month: 'short',
   day: 'numeric',
   year: 'numeric',
 });
@@ -169,23 +169,23 @@ function App() {
     <>
       <div className="min-h-svh overflow-x-hidden bg-white text-slate-700">
         {/* Logo */}
-        <header className="px-6 py-4">
+        <header className="px-4 py-4 sm:px-6">
           <div className="flex">
             <img src={Logo} alt="StatsHero Logo" className="w-8 mr-4"/>
             <p className="text-slate-500 text-sm"><span className="text-slate-800 text-2xl font-bold">StatsHero</span><br/ >© 2026 Josh-T-Works</p>
           </div>
         </header>
-        <main className="mx-auto flex max-w-7xl flex-col px-6 pb-16">
+        <main className="mx-auto flex max-w-7xl flex-col px-4 pb-12 sm:px-6 md:pb-16">
           {/* Hero Section */}
-          <h1 className="mb-10 text-center text-6xl font-semibold text-slate-800">
+          <h1 className="mb-8 text-center text-4xl font-semibold text-slate-800 sm:text-5xl md:mb-10 md:text-6xl">
             Welcome to StatsHero!
           </h1>
 
-          <section className="grid items-center gap-12 md:grid-cols-2">
+          <section className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
             {/* Text Left */}
-            <div className="space-y-6 text-top text-lg leading-relaxed">
+            <div className="space-y-5 leading-relaxed md:space-y-6 md:text-lg">
               <p>
-                Have you ever wanted a broad snapshot of your YouTube activity? <br />
+                Have you ever wanted a broad snapshot of your YouTube activity?
                 Then you've come to the right place!
                 <br /><br />
                 <b>StatsHero</b> turns expansive YouTube activity into clear, engaging insights.
@@ -213,20 +213,20 @@ function App() {
             </div>
 
             {/* Images Right */}
-            <div className="mx-auto flex h-90 w-full gap-3">
+            <div className="mx-auto flex h-64 w-full gap-2 sm:h-80 sm:gap-3 md:h-90">
               <div className="flex w-[30%] flex-col justify-between gap-3">
                 <div className="h-[50%] w-full overflow-hidden">
                   <img 
                     src={pie1Img} 
                     alt="Left layout visual 1" 
-                    className="h-full w-full object-cover" 
+                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
                   />
                 </div>
                 <div className="h-[50%] w-full overflow-hidden">
                   <img 
                     src={pie2Img} 
                     alt="Left layout visual 2" 
-                    className="h-full w-full object-cover" 
+                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
                   />
                 </div>
               </div>
@@ -236,14 +236,14 @@ function App() {
                   <img 
                     src={chartImg} 
                     alt="Top layout visual" 
-                    className="h-full w-full object-cover" 
+                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
                   />
                 </div>
                 <div className="h-[60%] w-full overflow-hidden">
                   <img 
                     src={wordCloudImg} 
                     alt="Right layout visual" 
-                    className="h-full w-full object-cover" 
+                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
                   />
                 </div>
               </div>
@@ -279,7 +279,7 @@ function App() {
             <button
               ref={settingsButtonRef}
               type="button"
-              className="fixed top-6 right-6 z-40 cursor-pointer rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-400"
+              className="fixed top-3 right-3 z-40 min-h-11 cursor-pointer rounded-lg bg-blue-500 px-3 py-2 text-sm font-medium text-white hover:bg-blue-400 sm:top-4 sm:right-4 md:top-6 md:right-6 md:min-h-0 md:px-6 md:py-3"
               onClick={() => setIsSettingsOpen(true)}
             >
               Customize Filters
@@ -299,21 +299,26 @@ function App() {
               <BarGraph 
                 title="Number of Watched Videos" 
                 data={videoBarData} 
+                mobileDataSelection="last"
                 showIntervalTabs 
                 timeFilter={timeFilter}
                 setTimeFilter={setTimeFilter}
               />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>You watched <b className="mr-1.5 ml-1.5 text-red-500">{highestWatchDay?.count}</b> videos on <b className="ml-1.5">{highestWatchDay?.date}</b>, the most out of any day!</span>
+              <p className="mx-auto mt-1 mb-16 max-w-4xl px-8 text-center text-base font-medium leading-relaxed sm:text-lg md:mb-40 md:text-xl">
+                <b><u>Fun Fact</u>:</b> You watched <b className="text-red-500">{highestWatchDay?.count}</b> videos on <b>{highestWatchDay?.date}</b>, the most out of any day!
+              </p>
               <BarGraph title="Most Watched Channels" data={channelMetrics.videoBarData} />
-              <span className="mt-1 mb-40 flex justify-center text-xl font-medium"><b className="mr-1.5"><u>Fun Fact</u>:</b>Over half of your videos are from <b className="mr-1.5 ml-1.5 text-red-500">{channelMetrics.fiftyPercent}</b> channels! (or <b className="text-red-500 mr-1.5 ml-1.5">{channelPercent}%</b> of your total identified channels!)</span>
+              <p className="mx-auto mt-1 mb-16 max-w-4xl px-8 text-center text-base font-medium leading-relaxed sm:text-lg md:mb-40 md:text-xl">
+                <b><u>Fun Fact</u>:</b> Over half of your videos are from <b className="text-red-500">{channelMetrics.fiftyPercent}</b> channels (or <b className="text-red-500">{channelPercent}%</b> of your total identified channels)!
+              </p>
               
               {/* Pie Charts */}
-              <div className="grid grid-cols-2 gap-2 md:gap-4">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
                 <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="This is calculated using your device's current time zone, not the time zone where you watched from." />
                 <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
-              <span className="mt-1 mb-10 flex justify-center text-xl font-medium">(Hover over the pie charts to see their data!)</span>
-              <div className="grid grid-cols-2 gap-2 md:gap-4">
+              <p className="my-4 px-4 text-center text-sm font-medium sm:text-base md:my-10 md:text-xl">(Tap or hover over the pie charts to see their data.)</p>
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
                 <PieGraph title="Age of Watched Videos" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
               </div>
@@ -326,14 +331,14 @@ function App() {
               <WordCloudChart title="Common Video Titles" data={wordCloudData} />
 
               {/* Final Message */}
-              <div className="bg-yellow-500 rounded-lg mx-auto w-[80%] max-w-5xl p-6 text-center">
-                <h1 className="text-6xl text-white font-semibold">And that's it!</h1> <br />
-                <p className="text-2xl text-white">
-                  <span className="text-3xl"><b>Thank you</b></span> {' '} 
+              <div className="mx-auto w-full max-w-5xl rounded-lg bg-yellow-500 p-5 text-center sm:w-[90%] sm:p-6 md:w-[80%]">
+                <h1 className="text-4xl font-semibold text-white sm:text-5xl md:text-6xl">And that's it!</h1>
+                <p className="mt-4 text-base text-white sm:text-lg md:text-2xl">
+                  <span className="text-xl md:text-3xl"><b>Thank you</b></span>{' '}
                   for visiting my website. I hope you learned something new! :) <br /><br />
-                  If you haven't already, I highly recommend applying some custom filters (top right corner).<br />
+                  If you haven't already, I highly recommend applying some custom filters.
                   They can drastically change the visualized data and reveal more unique insights!<br /><br />
-                  <span className="text-3xl"><b>Have a nice day!</b></span><br />
+                  <span className="text-xl md:text-3xl"><b>Have a nice day!</b></span><br />
                 </p>
               </div>
             </div>
@@ -344,18 +349,18 @@ function App() {
       
       {/* Help Popup */}
       <div 
-        className={`fixed inset-0 z-50 transition-opacity duration-200 ease-out ${
+        className={`fixed inset-0 z-50 overflow-y-auto transition-opacity duration-200 ease-out ${
           isHelpOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
         <div className="absolute inset-0 bg-black/40" onClick={closeHelpModal}></div>
-        <div className="relative flex min-h-full items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
+        <div className="relative flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative my-auto max-h-[calc(100svh-1.5rem)] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[calc(100svh-2rem)] sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="takeout-help-title" className="text-3xl font-semibold text-slate-800">How to Get Your Google Takeout File</h2>
-              <button ref={helpCloseRef} type="button" className="cursor-pointer rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeHelpModal}>&times;</button>
+              <h2 id="takeout-help-title" className="text-xl font-semibold text-slate-800 sm:text-2xl md:text-3xl">How to Get Your Google Takeout File</h2>
+              <button ref={helpCloseRef} type="button" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:h-auto md:w-auto md:px-2 md:py-1" aria-label="Close" onClick={closeHelpModal}>&times;</button>
             </div>
-            <ol className="list-decimal space-y-3 pl-5 text-left text-lg leading-relaxed text-slate-700">
+            <ol className="list-decimal space-y-3 pl-5 text-left text-sm leading-relaxed text-slate-700 sm:text-base md:text-lg">
               <li>Go to <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer" className="cursor-pointer font-medium text-blue-500 underline hover:text-blue-400">Google Takeout</a> and sign in with the Google account you use for YouTube.</li>
               <li>In <b>Step 1: Select data to include</b>, complete the following:
                 <ul className="mt-1.5 list-none space-y-1.5 pl-4 text-slate-600">
@@ -372,7 +377,7 @@ function App() {
                 </ul>
               </li>
               <li>Once your export is ready, retrieve it from your destination and unzip it.</li>
-              <li>Go to <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-base text-slate-800">Takeout &gt; My Activity &gt; YouTube &gt; <b><u>MyActivity.json</u></b></code>, and upload that file to the website!</li>
+              <li>Go to <code className="break-words rounded bg-slate-100 px-1 py-0.5 font-mono text-xs text-slate-800 sm:text-sm">Takeout &gt; My Activity &gt; YouTube &gt; <b><u>MyActivity.json</u></b></code>, and upload that file to the website!</li>
             </ol>
             <div className="mt-6 flex justify-end border-t pt-4">
               <button type="button" className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400" onClick={closeHelpModal}>Close</button>
@@ -388,14 +393,14 @@ function App() {
         }`}
       >
         <div className="absolute inset-0 bg-black/40" onClick={closeSettingsModal}></div>
-        <div className="relative flex min-h-full items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative max-h-[calc(100svh-2rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+        <div className="relative flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative my-auto max-h-[calc(100svh-1.5rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[calc(100svh-2rem)] sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="settings-title" className="text-3xl font-semibold text-slate-800">Customize Filters</h2>
-              <button ref={settingsCloseRef} type="button" className="cursor-pointer rounded-md px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
+              <h2 id="settings-title" className="text-2xl font-semibold text-slate-800 sm:text-3xl">Customize Filters</h2>
+              <button ref={settingsCloseRef} type="button" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:h-auto md:w-auto md:px-2 md:py-1" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
             </div>
 
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 md:gap-4">
               <div>
                 <label className="mb-1 block text-lg font-medium text-slate-700">Custom Date Range</label>
                 <label className="mb-3 block text-md text-slate-600">Select a quick filter button or a range of dates on the calendar to only visualize data from that range.</label>
@@ -407,7 +412,7 @@ function App() {
                         key={filter.label}
                         type="button"
                         aria-pressed={isActive}
-                        className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                        className={`min-h-11 cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors md:min-h-0 ${
                           isActive ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'
                         }`}
                         onClick={() => {
@@ -438,10 +443,20 @@ function App() {
                     Random Month
                   </button>
                 </div>
+                <div className="mt-2 flex min-h-10 items-center text-sm font-medium text-slate-700 sm:text-base md:hidden" aria-live="polite">
+                  {selectedRange?.from && selectedRange.to ? (
+                    <p>
+                      <b className="mr-1.5">Selected Date Range:</b>{' '}
+                      {rangeDateFormatter.format(selectedRange.from)} – {rangeDateFormatter.format(selectedRange.to)}
+                    </p>
+                  ) : (
+                    <span className="md:hidden" aria-hidden="true">&nbsp;</span>
+                  )}
+                </div>
               </div>
 
-              <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-10">
-                <div className="relative flex-shrink-0 p-4">
+              <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:gap-10">
+                <div className="relative min-w-0 p-0 md:flex-shrink-0 md:p-4">
                   <DayPicker
                     mode="range"
                     captionLayout="dropdown"
@@ -453,14 +468,14 @@ function App() {
                     fixedWeeks
                   />
                   {selectedRange?.from && selectedRange.to && (
-                    <p className="absolute -bottom-4 left-0 whitespace-nowrap mt-2 text-md font-medium text-slate-700" aria-live="polite">
+                    <p className="absolute -bottom-4 left-0 mt-2 hidden whitespace-nowrap text-md font-medium text-slate-700 md:block" aria-live="polite">
                       <b className="mr-1.5">Selected Date Range:</b> {rangeDateFormatter.format(selectedRange.from)} – {rangeDateFormatter.format(selectedRange.to)}
                     </p>
                   )}
                 </div>
 
                 <div className="flex flex-1 flex-col gap-4 pt-1">
-                  <div className="fixed">
+                  <div className="relative">
                     <p className="mb-3 text-lg font-medium text-slate-700">Additional Settings</p>
                     <div className="flex flex-col gap-3">
                       <label className="flex items-start gap-3">
