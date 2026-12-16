@@ -1,14 +1,34 @@
 @import "tailwindcss";
 
+.rdp-root {
+  --rdp-accent-color: #2563eb;
+  --rdp-accent-background-color: #eff6ff;
+}
+
 /* Blink Animation for Loading Screen */
 @keyframes blink {
-  50% { opacity: 1; }
-  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.4; }
+  0%, 100% { opacity: 1; }
 }
 .animate-blink {
   animation: blink 1s step-start infinite; 
 }
 
+/* Button Click Animation */
+@keyframes press-feedback {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(0.9); transform: scale(0.97); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active,
+  a:active,
+  label[for="takeout-upload"]:active {
+    animation: press-feedback 160ms ease-out;
+  }
+}
+
+/* Accessibility Outline Styling */
 *:focus:not(:focus-visible) {
   outline: none;
 }
