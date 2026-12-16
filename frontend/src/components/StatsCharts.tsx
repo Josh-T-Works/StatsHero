@@ -122,21 +122,17 @@ export const BarGraph = memo(({
   title,
   data,
   showIntervalTabs = false,
-  mobileDataSelection = 'first',
   timeFilter,
   setTimeFilter,
 }: {
   title?: string;
   data: BarGraphDatum[];
   showIntervalTabs?: boolean;
-  mobileDataSelection?: 'first' | 'last';
   timeFilter?: TimeFilter;
   setTimeFilter?: (filter: TimeFilter) => void;
 }) => {
   const isMobile = useIsMobile();
-  const chartData = isMobile
-    ? (mobileDataSelection === 'last' ? data.slice(-10) : data.slice(0, 10))
-    : data;
+  const chartData = isMobile ? data.slice(-10) : data;
 
   const formatTickLabel = (label: string) =>
     label.length > 20 ? `${label.substring(0, 20)}...` : label;
@@ -155,7 +151,7 @@ export const BarGraph = memo(({
                 key={interval}
                 type="button"
                 aria-pressed={isActive}
-                className={`cursor-pointer rounded-lg border px-3 py-1 text-sm font-medium transition-colors md:px-4 md:py-2 ${
+                className={`cursor-pointer rounded-lg border text-sm font-medium transition-colors px-4 py-2 ${
                   isActive
                     ? 'border-blue-500 bg-blue-500 text-white'
                     : 'border-blue-500 bg-transparent text-blue-500 hover:bg-blue-50'
@@ -180,7 +176,7 @@ export const BarGraph = memo(({
             <XAxis
               dataKey="label"
               interval="preserveStartEnd"
-              tick={{ fill: '#334155', fontSize: 16 }}
+              tick={{ fill: '#334155', fontSize: isMobile ? 14 : 16 }}
               tickLine={false}
               axisLine={true}
               angle={isMobile ? -65 : -45}
@@ -203,24 +199,7 @@ export const BarGraph = memo(({
 
 // Pie Chart Shape Function
 const renderActiveShape = (props: PieSectorDataItem, isCompact: boolean) => {
-  const RADIAN = Math.PI / 180;
-  const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
-
-  const sin = Math.sin(-RADIAN * (midAngle ?? 0));
-  const cos = Math.cos(-RADIAN * (midAngle ?? 0));
-  const sx = (cx ?? 0) + ((outerRadius ?? 0) + (isCompact ? 3 : 10)) * cos;
-  const sy = (cy ?? 0) + ((outerRadius ?? 0) + (isCompact ? 3 : 10)) * sin;
-  const mx = (cx ?? 0) + ((outerRadius ?? 0) + (isCompact ? 8 : 18)) * cos;
-  const my = (cy ?? 0) + ((outerRadius ?? 0) + (isCompact ? 8 : 18)) * sin;
-
-  const isBottomHalf = sin >= 0;
-  const ex = mx;
-  const ey = my + (isBottomHalf ? 1 : -1) * (isCompact ? 5 : 12);
-  const textAnchor = cos >= 0 ? 'start' : 'end';
-  const chartHeight = (cy ?? 0) * 2;
-  const compactEy = Math.max(20, Math.min(chartHeight - 32, ey));
-  const labelY = isCompact ? compactEy : ey;
-  const sideLabelX = ex + (cos >= 0 ? 1 : -1) * 6;
+  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
 
   return (
     <g>
@@ -232,16 +211,29 @@ const renderActiveShape = (props: PieSectorDataItem, isCompact: boolean) => {
         cx={cx} cy={cy} startAngle={startAngle} endAngle={endAngle}
         innerRadius={(outerRadius as number) + 2} outerRadius={(outerRadius as number) + (isCompact ? 5 : 8)} fill={fill}
       />
-      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} fontSize={isCompact ? 14 : 20} fontWeight={600}>
+      <text x={cx} y={cy} dy={0} textAnchor="middle" fill={fill} fontSize={isCompact ? 16 : 22} fontWeight={600}>
         {(payload as any).name}
       </text>
-      <path d={`M${sx},${sy}L${mx},${my}L${ex},${labelY}`} stroke={fill} fill="none" />
-      <circle cx={ex} cy={labelY} r={2} fill={fill} stroke="none" />
-      <text x={sideLabelX} y={labelY} textAnchor={textAnchor} fill="#334155" fontSize={isCompact ? 12 : 18} fontWeight={500}>
+      <text
+        x={cx}
+        y={cy}
+        dy={isCompact ? 24 : 30}
+        textAnchor="middle"
+        fill="#334155"
+        fontSize={isCompact ? 14 : 20}
+        fontWeight={500}
+      >
         {`${value} `}
-        <tspan fontSize={isCompact ? 12 : 14}>videos</tspan>
+        <tspan fontSize={isCompact ? 14 : 16}>videos</tspan>
       </text>
-      <text x={sideLabelX} y={labelY} dy={isCompact ? 14 : 18} textAnchor={textAnchor} fill="#64748b" fontSize={isCompact ? 12 : 18}>
+      <text
+        x={cx}
+        y={cy}
+        dy={isCompact ? 40 : 52}
+        textAnchor="middle"
+        fill="#64748b"
+        fontSize={isCompact ? 14 : 20}
+      >
         {`(${((percent ?? 0) * 100).toFixed(2)}%)`}
       </text>
     </g>
@@ -279,7 +271,7 @@ export const PieGraph = memo(({
             onPointerLeave={(event) => {
               if (event.pointerType === 'mouse') setShowTooltip(false);
             }}
-            onTouchStart={() => setShowTooltip(true)}
+            onTouchStart={() => setShowTooltip((prev) => !prev)}
           >
             ?
             {showTooltip && (
@@ -303,8 +295,8 @@ export const PieGraph = memo(({
               data={data}
               cx="50%"
               cy="50%"
-              innerRadius={isMobile ? '40%' : '30%'}
-              outerRadius={isMobile ? '75%' : '65%'}
+              innerRadius={isMobile ? '50%' : '40%'}
+              outerRadius={isMobile ? '90%' : '75%'}
               dataKey="value"
               startAngle={90}
               endAngle={-270}
@@ -324,23 +316,25 @@ export const LeaderboardChart = memo(({
   title?: string;
   data: LeaderboardDatum[];
 }) => {
+  const isMobile = useIsMobile();
   return (
     <div className="relative flex min-h-0 flex-col items-center justify-center bg-white px-4 py-8 md:min-h-svh md:px-6 md:py-0">
       <span className="px-2 text-center text-2xl font-medium md:text-4xl">
         {title}
       </span>
       <ol className="mt-4 flex w-full max-w-2xl flex-col gap-3 md:hidden">
-        {data.map((item, index) => {
+        {(isMobile ? data.slice(0, 6) : data).map((item, index) => {
           const medalColors = ['bg-amber-400', 'bg-slate-400', 'bg-amber-700'];
+          const rowColor = medalColors[index] ?? 'bg-red-300';
           return (
-            <li key={`${item.label}-${index}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-slate-50 p-3">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${medalColors[index] ?? 'bg-red-300'}`}>
+            <li key={`${item.label}-${index}`} className={`flex min-w-0 items-center gap-3 rounded-xl p-3 ${rowColor}`}>
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold bg-white`}>
                 {index + 1}
               </span>
-              <span className="min-w-0 flex-1 break-words text-sm font-medium text-slate-700">
+              <span className="min-w-0 flex-1 break-words text-sm font-medium text-white">
                 {item.label}
               </span>
-              <span className="shrink-0 text-right text-sm font-semibold text-slate-800">
+              <span className="shrink-0 text-right text-sm font-semibold text-white">
                 {item.value}
               </span>
             </li>
@@ -441,7 +435,7 @@ export const WordCloudChart = memo(({
 
     return scalePower({
       domain: [min, max],
-      range: isMobile ? [14, 48] : [20, 80],
+      range: isMobile ? [14, 54] : [20, 80],
       exponent: 0.5,
     });
   }, [data, isMobile]);
@@ -454,7 +448,7 @@ export const WordCloudChart = memo(({
         </span>
       )}
       <p className="mb-5 text-center text-base font-medium text-slate-700 sm:text-xl md:mb-8">(2-3 Word Phrases)</p>
-      <div className="relative h-[600px] w-full max-w-8xl bg-white p-2 sm:p-6 md:h-[1000px]">
+      <div className="relative w-full max-w-8xl bg-white p-2 sm:p-6 h-[1000px]">
         <ParentSize>
           {({ width, height }) => {
             if (width < 10 || height < 10) return null;
