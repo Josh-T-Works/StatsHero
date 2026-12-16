@@ -219,14 +219,14 @@ function App() {
                   <img 
                     src={pie1Img} 
                     alt="Left layout visual 1" 
-                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </div>
                 <div className="h-[50%] w-full overflow-hidden">
                   <img 
                     src={pie2Img} 
                     alt="Left layout visual 2" 
-                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </div>
               </div>
@@ -236,14 +236,14 @@ function App() {
                   <img 
                     src={chartImg} 
                     alt="Top layout visual" 
-                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </div>
                 <div className="h-[60%] w-full overflow-hidden">
                   <img 
                     src={wordCloudImg} 
                     alt="Right layout visual" 
-                    className="h-full w-full bg-slate-50 object-contain md:object-cover"
+                    className="h-full w-full object-contain"
                   />
                 </div>
               </div>
@@ -299,16 +299,15 @@ function App() {
               <BarGraph 
                 title="Number of Watched Videos" 
                 data={videoBarData} 
-                mobileDataSelection="last"
                 showIntervalTabs 
                 timeFilter={timeFilter}
                 setTimeFilter={setTimeFilter}
               />
-              <p className="mx-auto mt-1 mb-16 max-w-4xl px-8 text-center text-base font-medium leading-relaxed sm:text-lg md:mb-40 md:text-xl">
+              <p className="mx-auto mt-1 mb-16 max-w-6xl px-8 text-center text-base font-medium leading-relaxed sm:text-lg md:mb-40 md:text-xl">
                 <b><u>Fun Fact</u>:</b> You watched <b className="text-red-500">{highestWatchDay?.count}</b> videos on <b>{highestWatchDay?.date}</b>, the most out of any day!
               </p>
               <BarGraph title="Most Watched Channels" data={channelMetrics.videoBarData} />
-              <p className="mx-auto mt-1 mb-16 max-w-4xl px-8 text-center text-base font-medium leading-relaxed sm:text-lg md:mb-40 md:text-xl">
+              <p className="mx-auto mt-1 mb-16 max-w-6xl px-8 text-center text-base font-medium leading-relaxed sm:text-lg md:mb-40 md:text-xl">
                 <b><u>Fun Fact</u>:</b> Over half of your videos are from <b className="text-red-500">{channelMetrics.fiftyPercent}</b> channels (or <b className="text-red-500">{channelPercent}%</b> of your total identified channels)!
               </p>
               
@@ -317,7 +316,7 @@ function App() {
                 <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="This is calculated using your device's current time zone, not the time zone where you watched from." />
                 <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
-              <p className="my-4 px-4 text-center text-sm font-medium sm:text-base md:my-10 md:text-xl">(Tap or hover over the pie charts to see their data.)</p>
+              <p className="my-4 px-4 text-center text-sm font-medium sm:text-base md:my-10 md:text-xl">(Tap or hover over the pie charts to see their data!)</p>
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
                 <PieGraph title="Age of Watched Videos" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
@@ -333,12 +332,12 @@ function App() {
               {/* Final Message */}
               <div className="mx-auto w-full max-w-5xl rounded-lg bg-yellow-500 p-5 text-center sm:w-[90%] sm:p-6 md:w-[80%]">
                 <h1 className="text-4xl font-semibold text-white sm:text-5xl md:text-6xl">And that's it!</h1>
-                <p className="mt-4 text-base text-white sm:text-lg md:text-2xl">
-                  <span className="text-xl md:text-3xl"><b>Thank you</b></span>{' '}
+                <p className="mt-4 text-base text-white font-medium sm:text-lg md:text-2xl">
+                  <span className="font-bold text-xl md:text-3xl">Thank you</span>{' '}
                   for visiting my website. I hope you learned something new! :) <br /><br />
                   If you haven't already, I highly recommend applying some custom filters.
                   They can drastically change the visualized data and reveal more unique insights!<br /><br />
-                  <span className="text-xl md:text-3xl"><b>Have a nice day!</b></span><br />
+                  <span className="font-bold text-xl md:text-3xl">Have a nice day!</span><br />
                 </p>
               </div>
             </div>
@@ -358,7 +357,7 @@ function App() {
           <div role="dialog" aria-modal="true" aria-labelledby="takeout-help-title" className="relative my-auto max-h-[calc(100svh-1.5rem)] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[calc(100svh-2rem)] sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-4">
               <h2 id="takeout-help-title" className="text-xl font-semibold text-slate-800 sm:text-2xl md:text-3xl">How to Get Your Google Takeout File</h2>
-              <button ref={helpCloseRef} type="button" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:h-auto md:w-auto md:px-2 md:py-1" aria-label="Close" onClick={closeHelpModal}>&times;</button>
+              <button ref={helpCloseRef} type="button" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-2xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:h-auto md:w-auto px-4 py-4" aria-label="Close" onClick={closeHelpModal}>&times;</button>
             </div>
             <ol className="list-decimal space-y-3 pl-5 text-left text-sm leading-relaxed text-slate-700 sm:text-base md:text-lg">
               <li>Go to <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer" className="cursor-pointer font-medium text-blue-500 underline hover:text-blue-400">Google Takeout</a> and sign in with the Google account you use for YouTube.</li>
@@ -397,7 +396,7 @@ function App() {
           <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative my-auto max-h-[calc(100svh-1.5rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[calc(100svh-2rem)] sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-4">
               <h2 id="settings-title" className="text-2xl font-semibold text-slate-800 sm:text-3xl">Customize Filters</h2>
-              <button ref={settingsCloseRef} type="button" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:h-auto md:w-auto md:px-2 md:py-1" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
+              <button ref={settingsCloseRef} type="button" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-2xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:h-auto md:w-auto px-4 py-4" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
             </div>
 
             <div className="flex flex-col gap-3 md:gap-4">
@@ -478,7 +477,7 @@ function App() {
                   <div className="relative">
                     <p className="mb-3 text-lg font-medium text-slate-700">Additional Settings</p>
                     <div className="flex flex-col gap-3">
-                      <label className="flex items-start gap-3">
+                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
                         <input 
                           type="checkbox" 
                           checked={excludeMusic} 
@@ -487,15 +486,15 @@ function App() {
                           Exclude Videos Labeled as Music <span className="text-slate-500">(Recommended)</span>
                         </span>
                       </label>
-                      <label className="flex items-start gap-3">
+                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
                         <input type="checkbox" checked={excludeShorts} onChange={(e) => setExcludeShorts(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">Exclude Short Videos (&lt;3 minutes)</span>
                       </label>
-                      <label className="flex items-start gap-3">
+                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
                         <input type="checkbox" checked={excludeLong} onChange={(e) => setExcludeLong(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">Exclude Long Videos (&gt;60 minutes)</span>
                       </label>
-                      <label className="flex items-start gap-3">
+                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
                         <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">Exclude Repeat Videos Within 1 Week</span>
                       </label>
