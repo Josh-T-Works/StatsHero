@@ -376,7 +376,7 @@ function App() {
                 </ul>
               </li>
               <li>Once your export is ready, retrieve it from your destination and unzip it.</li>
-              <li>Go to <code className="break-words rounded bg-slate-100 px-1 py-0.5 font-mono text-xs text-slate-800 sm:text-sm">Takeout &gt; My Activity &gt; YouTube &gt; <b><u>MyActivity.json</u></b></code>, and upload that file to the website!</li>
+              <li>Go to <code className="break-words rounded bg-slate-100 px-1 py-0.5 font-mono text-sm text-slate-800 sm:text-md">Takeout &gt; My Activity &gt; YouTube &gt; <b><u>MyActivity.json</u></b></code>, and upload that file to the website!</li>
             </ol>
             <div className="mt-6 flex justify-end border-t pt-4">
               <button type="button" className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-400" onClick={closeHelpModal}>Close</button>
