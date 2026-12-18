@@ -254,7 +254,7 @@ export const PieGraph = memo(({
   const isMobile = useIsMobile();
 
   return (
-    <div className="relative flex h-[min(100vw,420px)] min-h-[360px] flex-col items-center bg-white px-2 md:h-svh md:min-h-0">
+    <div className="relative flex h-[min(100vw,420px)] min-h-[360px] flex-col items-center bg-white px-2 md:h-[85svh] md:min-h-0">
       <div className="relative flex w-fit max-w-full items-center justify-center gap-3">
         <span className="px-2 text-center text-2xl font-medium text-slate-700 md:text-4xl">
           {title}
@@ -294,9 +294,9 @@ export const PieGraph = memo(({
               activeShape={(props: PieSectorDataItem) => renderActiveShape(props, isMobile)}
               data={data}
               cx="50%"
-              cy="50%"
-              innerRadius={isMobile ? '50%' : '40%'}
-              outerRadius={isMobile ? '90%' : '75%'}
+              cy={isMobile ? '50%' : '40%'}
+              innerRadius={isMobile ? '50%' : '35%'}
+              outerRadius={isMobile ? '90%' : '70%'}
               dataKey="value"
               startAngle={90}
               endAngle={-270}
