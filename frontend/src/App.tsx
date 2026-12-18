@@ -477,25 +477,25 @@ function App() {
                   <div className="relative">
                     <p className="mb-3 text-lg font-medium text-slate-700">Additional Settings</p>
                     <div className="flex flex-col gap-3">
-                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
+                      <label className="flex min-h-11 w-full cursor-pointer touch-manipulation select-none items-center gap-3 rounded-lg px-3 py-2">
                         <input 
                           type="checkbox" 
                           checked={excludeMusic} 
-                          onChange={(e) => setExcludeMusic(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                          onChange={(e) => setExcludeMusic(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">
                           Exclude Videos Labeled as Music <span className="text-slate-500">(Recommended)</span>
                         </span>
                       </label>
-                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
-                        <input type="checkbox" checked={excludeShorts} onChange={(e) => setExcludeShorts(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                      <label className="flex min-h-11 w-full cursor-pointer touch-manipulation select-none items-center gap-3 rounded-lg px-3 py-2">
+                        <input type="checkbox" checked={excludeShorts} onChange={(e) => setExcludeShorts(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">Exclude Short Videos (&lt;3 minutes)</span>
                       </label>
-                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
-                        <input type="checkbox" checked={excludeLong} onChange={(e) => setExcludeLong(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                      <label className="flex min-h-11 w-full cursor-pointer touch-manipulation select-none items-center gap-3 rounded-lg px-3 py-2">
+                        <input type="checkbox" checked={excludeLong} onChange={(e) => setExcludeLong(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">Exclude Long Videos (&gt;60 minutes)</span>
                       </label>
-                      <label className="flex min-h-[30px] w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2">
-                        <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer rounded" />
+                      <label className="flex min-h-11 w-full cursor-pointer touch-manipulation select-none items-center gap-3 rounded-lg px-3 py-2">
+                        <input type="checkbox" checked={excludeRepeats} onChange={(e) => setExcludeRepeats(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded" />
                         <span className="text-md text-slate-700">Exclude Repeat Videos Within 1 Week</span>
                       </label>
                     </div>
