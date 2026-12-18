@@ -395,7 +395,10 @@ function App() {
         <div className="relative flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="relative my-auto max-h-[calc(100svh-1.5rem)] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[calc(100svh-2rem)] sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <h2 id="settings-title" className="text-2xl font-semibold text-slate-800 sm:text-3xl">Customize Filters</h2>
+              <div>
+                <h2 id="settings-title" className="text-2xl font-semibold text-slate-800 sm:text-3xl">Customize Filters</h2>
+                <p className="text-sm text-slate-600">Large Takeout files may cause buttons to experience lag.</p>
+              </div>
               <button ref={settingsCloseRef} type="button" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-2xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:h-auto md:w-auto px-4 py-4" aria-label="Close" onClick={closeSettingsModal}>&times;</button>
             </div>
 
