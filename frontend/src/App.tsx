@@ -312,12 +312,12 @@ function App() {
               </p>
               
               {/* Pie Charts */}
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
+              <p className="mt-4 mb-16 px-4 text-center text-sm font-medium sm:text-base md:mt-10 md:mb-20 md:text-xl">(Tap or hover over the pie charts to see their data!)</p>
+              <div className="grid grid-cols-1 gap-6 mb-6 md:grid-cols-2 md:gap-4 md:mb-20">
                 <PieGraph title="When You Watched Videos" data={pieTimeData} tooltip="This is calculated using your device's current time zone, not the time zone where you watched from." />
                 <PieGraph title="Length of Watched Videos" data={videoLengthData} />
               </div>
-              <p className="my-4 px-4 text-center text-sm font-medium sm:text-base md:my-10 md:text-xl">(Tap or hover over the pie charts to see their data!)</p>
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
+              <div className="grid grid-cols-1 gap-6 mb-6 md:grid-cols-2 md:gap-4">
                 <PieGraph title="Age of Watched Videos" data={publishDateData} />
                 <PieGraph title="YouTube Categories Watched" data={categoryPieData} />
               </div>

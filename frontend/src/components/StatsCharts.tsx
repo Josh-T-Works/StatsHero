@@ -275,7 +275,7 @@ export const PieGraph = memo(({
           >
             ?
             {showTooltip && (
-              <div className="absolute right-0 bottom-full mb-2 hidden w-65 rounded-lg border-2 border-slate-700 p-3 text-center text-sm font-normal md:left-1/2 md:right-auto md:block md:-translate-x-1/2">
+              <div className="absolute right-0 bottom-full mb-2 hidden w-85 rounded-lg border-2 border-slate-700 p-3 text-center text-sm font-normal md:left-1/2 md:right-auto md:block md:-translate-x-1/2">
                 {tooltip}
               </div>
             )}
