@@ -1,5 +1,5 @@
 # StatsHero
-Try it out yourself!
+Try it out yourself! It works on desktop and mobile alike!
 https://statshero.cloud.run/
 
 StatsHero turns expansive YouTube activity into clear, engaging insights. These insights come 
