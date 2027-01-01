@@ -1,8 +1,15 @@
 # StatsHero
+Try it out yourself! It works on desktop and mobile alike!
+https://statshero.cloud.run/
 
-StatsHero turns expansive YouTube activity into clear, engaging insights. These insights 
-come in a variety of charts and illustrations, aiming to give users a simple and diverse 
-viewing experience.
+StatsHero turns expansive YouTube activity into clear, engaging insights. These insights come 
+in a variety of charts and illustrations, aiming to give you a simple and diverse viewing experience. 
+
+It works by taking in a Google Takeout file as input, parsing its data using C++, fetching external video metadata 
+using the YouTube Data API, and storing video metadata to reduce API calls using Python and PostgreSQL. 
+
+The resulting output is clean, impactful data in the form of bar graphs, pie charts, leaderboards, and
+a giant word cloud, all tailorable to custom data filters.
 
 ## How it works
 
