@@ -172,7 +172,7 @@ function App() {
         <header className="px-4 py-4 sm:px-6">
           <div className="flex">
             <img src={Logo} alt="StatsHero Logo" className="w-8 mr-4"/>
-            <p className="text-slate-500 text-sm"><span className="text-slate-800 text-2xl font-bold">StatsHero</span><br/ >© 2026 Josh-T-Works</p>
+            <p className="text-slate-500 text-sm"><span className="text-slate-800 text-2xl font-bold">StatsHero</span><br/ >© 2027 Josh-T-Works</p>
           </div>
         </header>
         <main className="mx-auto flex max-w-7xl flex-col px-4 pb-12 sm:px-6 md:pb-16">
